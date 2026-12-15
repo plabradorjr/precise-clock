@@ -1,0 +1,527 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import AnalogFace from './AnalogFace';
+import DigitalFace from './DigitalFace';
+import Settings from './Settings';
+import ZonePicker from './ZonePicker';
+import { createExchange, measureTimerResolution } from '@/lib/browser';
+import { formatAgo, formatBound, formatClock, formatDuration, formatSigned, prefers12Hour } from '@/lib/format';
+import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } from '@/lib/frame-stats';
+import { DEFAULT_PREFS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
+import { digitPath } from '@/lib/segments';
+import { DEFAULT_CONFIG, TimeSyncEngine, type Snapshot } from '@/lib/time-sync';
+import { cityName, formatUtcOffset, systemTimeZone, zoneAbbreviation, zoneOffsetMs } from '@/lib/tz';
+
+const DAY_MS = 86_400_000;
+/** Small orbit for the whole layout, one step per minute, to spare OLED panels from burn-in. */
+const ORBIT = [
+  [0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
+] as const;
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function formatDate(tz: string, utc: number): string {
+  let f = dateFormats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: tz });
+    dateFormats.set(tz, f);
+  }
+  return f.format(utc);
+}
+
+function zoneLabel(tz: string, utc: number, offset: number): string {
+  if (tz === 'UTC') return 'UTC';
+  return [cityName(tz), zoneAbbreviation(tz, utc), formatUtcOffset(offset)].filter(Boolean).join(' · ');
+}
+
+function statusLevel(s: Snapshot): 'ok' | 'warn' | 'bad' | 'idle' {
+  if (!s.synced) return s.failures > 0 ? 'bad' : 'idle';
+  return s.degraded || s.failures > 0 || (s.bound ?? 0) > 25 ? 'warn' : 'ok';
+}
+
+/** Labels of the strip at the bottom of the screen; syncStats and frameStats fill in the values. */
+const SYNC_LABELS = ['Clock accuracy', 'Last sync', 'Device clock'] as const;
+const FRAME_LABELS = ['Frame rate', 'Missed frames', 'Hand accuracy'] as const;
+
+function syncStats(s: Snapshot): string[] {
+  if (!s.synced) return ['unknown', s.failures > 0 ? 'failed, retrying' : 'syncing…', s.failures > 0 ? 'in use' : '—'];
+  if (s.degraded) return ['unknown', 're-syncing…', 'in use'];
+  return [
+    formatBound(s.bound ?? 0),
+    `${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`,
+    deviceClockText(s.deviceOffset ?? 0),
+  ];
+}
+
+function frameStats(f: FrameSnapshot | null, s: Snapshot): string[] {
+  if (!f) return ['measuring…', '—', '—'];
+  const err = handError(f, s);
+  return [
+    `${f.fps.toFixed(1)} fps`,
+    `${f.missed} of ${f.refreshes}`,
+    err === null ? 'unknown' : `within ${err.toFixed(1)} ms`,
+  ];
+}
+
+function deviceClockText(offset: number): string {
+  if (Math.abs(offset) < 0.5) return 'in sync';
+  return `${formatSigned(Math.abs(offset)).slice(1)} ${offset > 0 ? 'fast' : 'slow'}`;
+}
+
+function serverClockText(s: Snapshot): string {
+  const srv = s.server;
+  if (!srv) return '—';
+  const ntp = srv.ntp;
+  if (srv.src === 'ntp' && ntp) {
+    return `NTP-corrected ${formatSigned(ntp.offset)} ±${ntp.bound.toFixed(1)} ms (${ntp.agree}/${ntp.total} sources)`;
+  }
+  if (ntp) {
+    return `platform clock · NTP agrees ${formatSigned(ntp.offset)} ±${ntp.bound.toFixed(1)} ms (${ntp.agree}/${ntp.total})`;
+  }
+  return 'platform clock · NTP check unavailable';
+}
+
+/** Clock error plus frame hold, or null while the clock error itself is unknown. */
+function handError(f: FrameSnapshot, s: Snapshot): number | null {
+  return s.bound === null ? null : handErrorMs(s.bound, f);
+}
+
+function displayRows(f: FrameSnapshot | null, s: Snapshot, frameMs: number): Array<[string, string]> {
+  if (!f) return [['Frame rate', 'measuring…']];
+  const err = handError(f, s);
+  return [
+    ['Hand accuracy', err === null ? 'unknown until synced' : `within ${err.toFixed(1)} ms (${(err * SECOND_HAND_DEG_PER_MS).toFixed(2)}°)`],
+    ['Frame rate', `${f.fps.toFixed(1)} fps · screen ≈ ${Math.round(1000 / f.frameMs)} Hz`],
+    ['Frame time', `${f.frameMs.toFixed(2)} ms typical · ${f.longestMs.toFixed(1)} ms longest`],
+    ['Missed frames', `${f.missed} of ${f.refreshes}`],
+    ['Second hand', `moves ${(f.frameMs * SECOND_HAND_DEG_PER_MS).toFixed(3)}° per frame`],
+    ['Latency', `+${frameMs.toFixed(1)} ms compensated (1 frame, assumed)`],
+  ];
+}
+
+function syncRows(s: Snapshot): Array<[string, string]> {
+  const rows: Array<[string, string]> = [];
+  if (!s.synced) rows.push(['Status', s.failures > 0 ? 'Time server unreachable · showing device time' : 'Syncing…']);
+  else if (s.degraded) rows.push(['Status', 'Re-syncing after sleep…']);
+  else {
+    rows.push(['Last sync', formatAgo(s.ageMs ?? 0)]);
+    rows.push(['Clock accuracy', `${formatBound(s.bound ?? 0)} now · ${formatBound(s.syncBound ?? 0)} at sync`]);
+    rows.push(['Samples', `${s.agree}/${s.total} consistent (Marzullo)`]);
+    rows.push([
+      'Round trip',
+      `${formatDuration(s.rtt ?? 0)} best · ${s.timing === 'resource' ? 'network-stack timestamps' : 'JS timestamps'}`,
+    ]);
+    rows.push(['Device clock', deviceClockText(s.deviceOffset ?? 0)]);
+    rows.push([
+      'Server',
+      [s.server?.region ?? 'local', s.server?.pop ? `via edge ${s.server.pop}` : ''].filter(Boolean).join(' '),
+    ]);
+    rows.push(['Server clock', serverClockText(s)]);
+    rows.push([
+      'Drift',
+      s.driftPpm !== null
+        ? `${s.driftPpm >= 0 ? '+' : '−'}${Math.abs(s.driftPpm).toFixed(1)} ppm, corrected (±${(3 * (s.driftSigmaPpm ?? 0)).toFixed(1)})`
+        : 'measuring (needs a few minutes)',
+    ]);
+  }
+  const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+  rows.push(['Timer', `${formatDuration(s.clientRes)} resolution${isolated ? ' · cross-origin isolated' : ''}`]);
+  rows.push([
+    'Next sync',
+    s.syncing ? 'now' : s.nextSyncInMs !== null ? `in ${Math.ceil(s.nextSyncInMs / 1000)} s` : 'paused while hidden',
+  ]);
+  if (s.error) rows.push(['Last error', s.error]);
+  return rows;
+}
+
+function renderRows(el: HTMLElement, rows: Array<[string, string]>): void {
+  if (el.childElementCount !== rows.length * 2) {
+    el.replaceChildren(
+      ...rows.flatMap(([k, v]) => {
+        const a = document.createElement('span');
+        a.className = 'k';
+        a.textContent = k;
+        const b = document.createElement('span');
+        b.className = 'v';
+        b.textContent = v;
+        return [a, b];
+      }),
+    );
+    return;
+  }
+  rows.forEach(([k, v], i) => {
+    const a = el.children[i * 2];
+    const b = el.children[i * 2 + 1];
+    if (a.textContent !== k) a.textContent = k;
+    if (b.textContent !== v) b.textContent = v;
+  });
+}
+
+function setText(el: Element | null, text: string): void {
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
+function canFullscreen(): boolean {
+  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  return Boolean(root.requestFullscreen ?? root.webkitRequestFullscreen);
+}
+
+function toggleFullscreen(): void {
+  const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  try {
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+    } else if (root.requestFullscreen) {
+      void root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    } else {
+      root.webkitRequestFullscreen?.();
+    }
+  } catch {
+    /* not supported (iPhone Safari): add to Home Screen instead */
+  }
+}
+
+export default function Clock() {
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [loaded, setLoaded] = useState(false);
+  const [systemTz, setSystemTz] = useState('UTC');
+  const [localeHour12, setLocaleHour12] = useState(false);
+  const [wakeSupported, setWakeSupported] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const engineRef = useRef<TimeSyncEngine | null>(null);
+  const tzRef = useRef('UTC');
+  const hour12Ref = useRef(false);
+  const settingsOpenRef = useRef(false);
+  const refreshRef = useRef<() => void>(() => {});
+
+  const mainRef = useRef<HTMLElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const hourRef = useRef<SVGGElement>(null);
+  const minuteRef = useRef<SVGGElement>(null);
+  const secondRef = useRef<SVGGElement>(null);
+  const lcdRef = useRef<SVGSVGElement>(null);
+  const dateRef = useRef<HTMLSpanElement>(null);
+  const zoneRef = useRef<HTMLSpanElement>(null);
+  const dotRef = useRef<HTMLSpanElement>(null);
+  const statsRef = useRef<HTMLButtonElement>(null);
+  const displayRowsRef = useRef<HTMLDivElement>(null);
+  const syncRowsRef = useRef<HTMLDivElement>(null);
+
+  const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
+  const hour12 = prefs.hour === 'auto' ? localeHour12 : prefs.hour === '12';
+
+  // Load browser-only state after hydration (the server render is locale- and zone-agnostic).
+  useEffect(() => {
+    setPrefs(loadPrefs());
+    setSystemTz(systemTimeZone());
+    setLocaleHour12(prefers12Hour());
+    setWakeSupported('wakeLock' in navigator);
+    setFullscreenSupported(canFullscreen());
+    setLoaded(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === PREFS_KEY) setPrefs(loadPrefs());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (loaded) savePrefs(prefs);
+  }, [prefs, loaded]);
+
+  useEffect(() => {
+    tzRef.current = tz;
+    hour12Ref.current = hour12;
+    settingsOpenRef.current = settingsOpen;
+    refreshRef.current();
+  }, [tz, hour12, settingsOpen, prefs.showStats]);
+
+  // Sync engine + render loop.
+  useEffect(() => {
+    const engine = new TimeSyncEngine(
+      {
+        perfNow: () => performance.now(),
+        wallNow: () => Date.now(),
+        exchange: createExchange('/api/time'),
+        isVisible: () => document.visibilityState === 'visible',
+        setTimer: (fn, ms) => window.setTimeout(fn, ms),
+        clearTimer: (h) => window.clearTimeout(h as number),
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+        afterBurst: () => performance.clearResourceTimings?.(),
+      },
+      { ...DEFAULT_CONFIG, clientRes: measureTimerResolution() },
+    );
+    engineRef.current = engine;
+
+    const frames = new FrameStats();
+    let raf = 0;
+    let lastTs = 0;
+    let frameMs = 1000 / 60;
+    let lastSec = NaN;
+    let lastMin = NaN;
+    let shiftMinute = NaN;
+    let lastTz = '';
+    const digits = lcdRef.current?.querySelectorAll('.lit') ?? [];
+    let shown = '';
+    let shownMode = '';
+    let offset = 0;
+    let live = false;
+
+    const slow = (utc: number, perf: number) => {
+      const zone = tzRef.current;
+      setText(dateRef.current, formatDate(zone, utc));
+      setText(zoneRef.current, zoneLabel(zone, utc, offset));
+
+      const s = engine.snapshot(perf);
+      const f = frames.snapshot();
+      if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
+      const stats = [...syncStats(s), ...frameStats(f, s)];
+      statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
+      if (settingsOpenRef.current) {
+        if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
+        if (syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
+      }
+
+      const minute = Math.floor(utc / 60_000);
+      if (minute !== shiftMinute) {
+        // Start centred; step along the orbit on each new minute after that.
+        if (!Number.isNaN(shiftMinute)) {
+          const [x, y] = ORBIT[((minute % ORBIT.length) + ORBIT.length) % ORBIT.length];
+          mainRef.current?.style.setProperty('--shift-x', `${x * 2}px`);
+          mainRef.current?.style.setProperty('--shift-y', `${y * 2}px`);
+        }
+        shiftMinute = minute;
+      }
+      if (minute !== lastMin) {
+        lastMin = minute;
+        const t = formatClock((((utc + offset) % DAY_MS) + DAY_MS) % DAY_MS, hour12Ref.current);
+        const spoken = `${t.hms.slice(0, -3)} ${t.suffix}`.trim();
+        svgRef.current?.setAttribute('aria-label', `Analog clock showing ${spoken}`);
+        lcdRef.current?.setAttribute('aria-label', `Digital clock showing ${spoken}`);
+      }
+    };
+
+    const frame = (ts: number) => {
+      raf = requestAnimationFrame(frame);
+      engine.tick(performance.now(), Date.now());
+      frames.push(ts);
+      if (lastTs) {
+        const dt = ts - lastTs;
+        if (dt > 3 && dt < 70) frameMs += (dt - frameMs) * 0.05;
+      }
+      lastTs = ts;
+
+      // Compute the time at which this frame will actually be on screen (~1 frame after rAF).
+      const utc = engine.utcAt(ts + frameMs);
+      const zone = tzRef.current;
+      const sec = Math.floor(utc / 1000);
+      if (sec !== lastSec || zone !== lastTz) {
+        offset = zoneOffsetMs(zone, utc);
+        lastSec = sec;
+        lastTz = zone;
+        slow(utc, ts);
+      }
+
+      const msOfDay = (((utc + offset) % DAY_MS) + DAY_MS) % DAY_MS;
+      hourRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 43_200_000) / 3_600_000) * 30).toFixed(3)})`);
+      minuteRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 3_600_000) / 60_000) * 6).toFixed(3)})`);
+      secondRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 60_000) / 1000) * 6).toFixed(3)})`);
+
+      const t = formatClock(msOfDay, hour12Ref.current);
+      // "4:37:03" + ".320" -> " 43703320", one character per LCD digit.
+      const text = t.hms.padStart(8).replaceAll(':', '') + t.ms.slice(1);
+      for (let i = 0; i < digits.length; i++) {
+        if (text[i] !== shown[i]) digits[i].setAttribute('d', digitPath(text[i]));
+      }
+      shown = text;
+      const mode = t.suffix || '24H';
+      if (mode !== shownMode) {
+        shownMode = mode;
+        lcdRef.current?.setAttribute('data-mode', mode);
+      }
+      if (!live) {
+        live = true;
+        svgRef.current?.classList.add('live');
+      }
+    };
+
+    refreshRef.current = () => {
+      lastSec = NaN;
+      lastMin = NaN;
+    };
+
+    const onVisibility = () => {
+      frames.reset();
+      if (document.visibilityState === 'visible') {
+        const sys = systemTimeZone();
+        setSystemTz((prev) => (prev === sys ? prev : sys));
+        engine.resume();
+      } else {
+        engine.suspend();
+      }
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) engine.resume();
+    };
+    const onOnline = () => void engine.syncNow();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (document.querySelector('dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'f') toggleFullscreen();
+      else if (k === 't') {
+        e.preventDefault();
+        setPickerOpen(true);
+      } else if (k === 's') void engine.syncNow();
+      else if (k === 'i') setSettingsOpen(true);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('keydown', onKey);
+    const unsubscribe = engine.subscribe(() => refreshRef.current());
+    engine.start();
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      unsubscribe();
+      engine.stop();
+      engineRef.current = null;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  // Screen Wake Lock: re-acquired whenever the page becomes visible again.
+  useEffect(() => {
+    if (!prefs.wake || !('wakeLock' in navigator)) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      if (cancelled || sentinel || document.visibilityState !== 'visible') return;
+      try {
+        const s = await navigator.wakeLock.request('screen');
+        if (cancelled) {
+          void s.release();
+          return;
+        }
+        sentinel = s;
+        s.addEventListener('release', () => {
+          sentinel = null;
+        });
+      } catch {
+        /* denied, e.g. battery saver */
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void acquire();
+    };
+    void acquire();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [prefs.wake]);
+
+  const now = useCallback(() => engineRef.current?.utcAt(performance.now()) ?? Date.now(), []);
+  const closePicker = useCallback(() => setPickerOpen(false), []);
+  const changePrefs = (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch }));
+
+  return (
+    <main ref={mainRef} className="app">
+      <header className="date">
+        <span ref={dateRef}>&nbsp;</span>
+      </header>
+
+      <div className="dial" onDoubleClick={toggleFullscreen}>
+        <AnalogFace svgRef={svgRef} hourRef={hourRef} minuteRef={minuteRef} secondRef={secondRef} />
+      </div>
+
+      <section className="readout" aria-label="Digital time">
+        <DigitalFace svgRef={lcdRef} />
+
+        <button
+          type="button"
+          className="zone"
+          onClick={() => setPickerOpen(true)}
+          aria-haspopup="dialog"
+          title="Change time zone (T)"
+        >
+          <span ref={zoneRef}>&nbsp;</span>
+        </button>
+      </section>
+
+      <button
+        ref={statsRef}
+        type="button"
+        className="stats"
+        onClick={() => setSettingsOpen(true)}
+        aria-haspopup="dialog"
+        title="Details (I)"
+      >
+        {[...SYNC_LABELS, ...(prefs.showStats ? FRAME_LABELS : [])].map((label, i) => (
+          <span key={label} className="stat">
+            <span className="stat-label">
+              {i === 0 && <span ref={dotRef} className="dot idle" />}
+              {label}
+            </span>{' '}
+            <span className="stat-value">—</span>
+          </span>
+        ))}
+      </button>
+
+      <button
+        type="button"
+        className="gear"
+        onClick={() => setSettingsOpen(true)}
+        aria-haspopup="dialog"
+        aria-label="Settings"
+        title="Settings (I)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+
+      <Settings
+        open={settingsOpen}
+        prefs={prefs}
+        systemTz={systemTz}
+        localeHour12={localeHour12}
+        wakeSupported={wakeSupported}
+        fullscreenSupported={fullscreenSupported}
+        syncRowsRef={syncRowsRef}
+        displayRowsRef={displayRowsRef}
+        onChange={changePrefs}
+        onZone={() => setPickerOpen(true)}
+        onSync={() => void engineRef.current?.syncNow()}
+        onFullscreen={() => {
+          setSettingsOpen(false);
+          toggleFullscreen();
+        }}
+        onClose={() => setSettingsOpen(false)}
+      />
+
+      <ZonePicker
+        open={pickerOpen}
+        value={prefs.tz}
+        systemTz={systemTz}
+        now={now}
+        onSelect={(value) => changePrefs({ tz: value })}
+        onClose={closePicker}
+      />
+    </main>
+  );
+}

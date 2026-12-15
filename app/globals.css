@@ -1,0 +1,659 @@
+:root {
+  --bg: #f2f1ed;
+  --fg: #151515;
+  --muted: rgb(21 21 21 / 0.52);
+  --faint: rgb(21 21 21 / 0.16);
+  --tick: rgb(21 21 21 / 0.3);
+  --accent: #d9481a;
+  --sheet: #fbfaf8;
+  --field: rgb(21 21 21 / 0.06);
+  --ok: #2c9a57;
+  --warn: #cf8a12;
+  --bad: #c8372d;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000;
+    --fg: #ececec;
+    --muted: rgb(236 236 236 / 0.5);
+    --faint: rgb(236 236 236 / 0.16);
+    --tick: rgb(236 236 236 / 0.3);
+    --accent: #ff5d24;
+    --sheet: #141414;
+    --field: rgb(255 255 255 / 0.08);
+    --ok: #39c873;
+    --warn: #f2a93b;
+    --bad: #ff5b4f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 12px)
+    max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 12px);
+  transform: translate(var(--shift-x, 0px), var(--shift-y, 0px));
+  transition: transform 6s ease-in-out;
+}
+
+/* As tall as the gear button, so the two line up. */
+.date {
+  flex: none;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48px;
+  font-size: clamp(20px, 1.3vw + 14px, 40px);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.dial {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 4.5vmin, 56px) 7vw;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Analog face ---------- */
+
+.face {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.face .hands {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.face.live .hands {
+  opacity: 1;
+}
+
+.tick {
+  stroke: var(--tick);
+  stroke-width: 0.55;
+}
+
+.tick.major {
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+
+.hand {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.hand.hour {
+  stroke: var(--fg);
+  stroke-width: 3.8;
+}
+
+.hand.minute {
+  stroke: var(--fg);
+  stroke-width: 2.6;
+}
+
+.hand.second {
+  stroke: var(--accent);
+  stroke-width: 0.9;
+}
+
+.hand.tail {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.cap {
+  fill: var(--fg);
+}
+
+.cap.accent {
+  fill: var(--accent);
+}
+
+.pin {
+  fill: var(--bg);
+}
+
+/* ---------- Readout ---------- */
+
+.readout {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.25rem;
+  text-align: center;
+}
+
+/* Black resin case around an amber LCD, like an old digital watch. */
+.lcd {
+  width: min(100%, 62dvh, 900px);
+  padding: clamp(5px, 1.1dvh, 12px);
+  border-radius: clamp(12px, 2.6dvh, 26px);
+  background: linear-gradient(#34312e, #171513);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 0 1px rgb(255 255 255 / 0.07),
+    0 6px 18px rgb(0 0 0 / 0.22);
+}
+
+.lcd svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(7px, 1.6dvh, 15px);
+  background: linear-gradient(170deg, #ffa640, #f08a1d 60%, #e67d12);
+  box-shadow: inset 0 3px 10px rgb(70 25 0 / 0.5);
+  fill: #2a1303;
+}
+
+.lcd .ghost {
+  opacity: 0.07;
+}
+
+.lcd .mode {
+  font-size: 19px;
+  font-weight: 700;
+  opacity: 0.1;
+}
+
+.lcd [data-mode='AM'] .mode-AM,
+.lcd [data-mode='PM'] .mode-PM,
+.lcd [data-mode='24H'] .mode-24H {
+  opacity: 1;
+}
+
+.zone {
+  padding: 2px 0;
+  font-size: clamp(13px, 0.5vw + 10px, 16px);
+  color: var(--fg);
+  opacity: 0.85;
+  border-bottom: 1px solid var(--faint);
+}
+
+.zone:hover {
+  opacity: 1;
+  border-bottom-color: var(--muted);
+}
+
+/* ---------- Stats strip ---------- */
+
+.stats {
+  flex: none;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(10px, 2.2dvh, 22px);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fixed widths keep the strip still while the numbers change. */
+.stat {
+  width: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .stats {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .stat {
+    width: 33.33%;
+  }
+}
+
+/* Short, wide screens: the corner beside the round dial is free, so don't take height from it. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .date {
+    position: absolute;
+    top: max(env(safe-area-inset-top), 10px);
+    left: max(env(safe-area-inset-left), 16px);
+    max-width: 30vw;
+    padding: 0;
+    text-align: left;
+  }
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.dot.ok {
+  background: var(--ok);
+}
+
+.dot.warn {
+  background: var(--warn);
+}
+
+.dot.bad {
+  background: var(--bad);
+}
+
+.dot.busy {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.details .k {
+  color: var(--fg);
+  opacity: 0.7;
+}
+
+.resync {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--field);
+}
+
+/* ---------- Settings ---------- */
+
+.gear {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 8px);
+  right: max(env(safe-area-inset-right), 8px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+
+.gear:hover {
+  color: var(--fg);
+}
+
+.gear svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A side panel with a light, unblurred backdrop: the clock stays visible, and blurring it
+   on every frame would slow down the frame rate being measured. */
+dialog.panel {
+  width: min(400px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--fg);
+  background: var(--sheet);
+  box-shadow: 0 0 60px rgb(0 0 0 / 0.25);
+  overflow: hidden;
+}
+
+dialog.panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.panel::backdrop {
+  background: rgb(0 0 0 / 0.12);
+}
+
+@media (max-width: 640px) {
+  dialog.panel {
+    width: 100vw;
+    height: 62dvh;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px max(env(safe-area-inset-right), 18px) 6px 18px;
+}
+
+.panel h2,
+.panel h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.panel h2 {
+  font-size: 17px;
+}
+
+.panel h3 {
+  font-size: 14px;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 max(env(safe-area-inset-right), 18px) calc(18px + env(safe-area-inset-bottom)) 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel section + section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--faint);
+}
+
+.row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+
+button.row,
+label.row {
+  cursor: pointer;
+}
+
+.row-value {
+  color: var(--muted);
+  text-align: right;
+}
+
+.row kbd {
+  font: inherit;
+}
+
+@media (pointer: coarse) {
+  .row kbd {
+    display: none;
+  }
+}
+
+.chevron {
+  margin-left: 8px;
+}
+
+.row input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Zone sheet ---------- */
+
+dialog.sheet {
+  width: min(560px, calc(100vw - 32px));
+  max-width: 100vw;
+  height: min(720px, 82dvh);
+  max-height: 82dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: var(--fg);
+  background: var(--sheet);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 640px) {
+  dialog.sheet {
+    width: 100vw;
+    height: 86dvh;
+    max-height: 86dvh;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 10px;
+}
+
+.sheet-head input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: none;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming on focus */
+  color: inherit;
+  background: var(--field);
+}
+
+.sheet-head input:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.done {
+  padding: 8px 4px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.zones:focus {
+  outline: none;
+}
+
+.zones {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px calc(6px + env(safe-area-inset-bottom));
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.zones button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.zones button:hover,
+.zones button[aria-current='true'] {
+  background: var(--field);
+}
+
+.z-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.z-city {
+  font-size: 15px;
+}
+
+.z-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-off {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.z-check {
+  width: 1em;
+  color: var(--accent);
+  text-align: center;
+}
+
+.zones .empty {
+  padding: 24px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--field);
+}
+
+.seg button {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.seg button[aria-checked='true'] {
+  color: var(--fg);
+  background: var(--sheet);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+  }
+  .dot.busy {
+    animation: none;
+  }
+}
