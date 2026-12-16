@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ACCURACY_DOC_URL, COMPARISON_DOC_URL, REPO_URL } from '@/lib/site';
+import { ACCURACY_DOC_URL, COMPARISON_DOC_URL, HOW_IT_WORKS_URL, REPO_URL } from '@/lib/site';
 
 interface Props {
   /** Level of the section headings: h2 on the page, h3 inside the panel. */
@@ -27,8 +27,8 @@ export default function About({ heading: H, live }: Props) {
         </a>
         , this online clock was more accurate than time.gov, time.is, and clock.zone.
       </p>
-      <p>Every minute it asks a time server how wrong your device is, and shows the corrected time.</p>
-      {live}
+      {/* <p>Every minute it asks a time server how wrong your device is, and shows the corrected time.</p>
+      {live} */}
 
       <H>How accurate is it?</H>
       <p>
@@ -73,6 +73,11 @@ export default function About({ heading: H, live }: Props) {
         </li>
         <li>Our server is checked against public time servers, which get their time from atomic clocks and GPS.</li>
       </ol>
+      <p>
+        <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener">
+          Read more on how it works in the code
+        </a>
+      </p>
 
       <H>How we tested it</H>
       <p>
