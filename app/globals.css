@@ -102,35 +102,10 @@ button {
   max-width: none;
 }
 
-.two-lines {
-  display: none;
-}
-
 /* The digital clock reaches under the corner buttons: give up as much as they really overlap. */
 @media (max-aspect-ratio: 5/6), (max-height: 480px) and (orientation: landscape) {
   .header {
     padding-right: max(0px, 44px - (100% - var(--lcd-width)) / 2);
-  }
-}
-
-/* Phones: the year goes on a second line, so the date can be as tall as the two buttons. */
-@media (max-aspect-ratio: 5/6) and (max-width: 600px) {
-  .header {
-    --date-size: calc(100cqw / (var(--date-line-em, 5.5) + 0.3));
-  }
-
-  .date {
-    flex-wrap: wrap;
-    /* Exactly the first line, so the year wraps. */
-    width: calc(100% + 1px);
-  }
-
-  .one-line {
-    display: none;
-  }
-
-  .two-lines {
-    display: block;
   }
 }
 
