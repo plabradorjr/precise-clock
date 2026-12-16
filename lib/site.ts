@@ -5,6 +5,8 @@ export const SITE_NAME = 'Precise Clock';
 export const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'precise-clock.vercel.app'}`;
 export const REPO_URL = 'https://github.com/plabradorjr/precise-clock';
 export const ACCURACY_DOC_URL = `${REPO_URL}/blob/main/docs/accuracy.md`;
+/** The heading of the same name in that document. */
+export const COMPARISON_DOC_URL = `${ACCURACY_DOC_URL}#compared-with-other-online-clocks`;
 
 export const SITE_TITLE = 'Precise Clock: The Online Clock That Shows How Accurate It Is';
 export const SITE_DESCRIPTION =
