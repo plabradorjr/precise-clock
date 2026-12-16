@@ -21,7 +21,11 @@ export default function About({ heading: H, live }: Props) {
   return (
     <div className="about">
       <p className="about-lead">
-        The online clock that is more accurate than time.gov, time.is, and clock.zone based on <a href={COMPARISON_DOC_URL} target="_blank" rel="noopener">our small test</a>.
+        During{' '}
+        <a href={COMPARISON_DOC_URL} target="_blank" rel="noopener">
+          our small test
+        </a>
+        , this online clock was more accurate than time.gov, time.is, and clock.zone.
       </p>
       <p>Every minute it asks a time server how wrong your device is, and shows the corrected time.</p>
       {live}
