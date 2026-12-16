@@ -74,11 +74,12 @@ button {
 
 /*
  * Exactly as wide as the digital clock: the date starts at its left edge and the moon ends at
- * its right edge. --date-em is the width of the date in font sizes, set by Clock.tsx; the 2
- * is the space between the words (0.3), before the moon (0.35), and the moon itself (1.35).
+ * its right edge. --date-em is the width of the date in font sizes, set by Clock.tsx; 0.65 is
+ * the space between the words (0.3) and before the moon (0.35).
  */
 .header {
-  --date-size: calc(100cqw / (var(--date-em, 8.5) + 2));
+  --moon-size: 1.35;
+  --date-size: calc(100cqw / (var(--date-em, 8.5) + 0.65 + var(--moon-size)));
   flex: none;
   align-self: center;
   container-type: inline-size;
@@ -87,13 +88,6 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 4px 0 20px;
-}
-
-/* Tall screens: the digital clock reaches under the gear, so the header starts below it. */
-@media (max-aspect-ratio: 5/6) {
-  .header {
-    margin-top: 40px;
-  }
 }
 
 .date {
@@ -120,8 +114,8 @@ button {
 
 .moon canvas {
   display: block;
-  width: calc(var(--date-size) * 1.35);
-  height: calc(var(--date-size) * 1.35);
+  width: calc(var(--date-size) * var(--moon-size));
+  height: calc(var(--date-size) * var(--moon-size));
   border-radius: 50%;
   box-shadow: 0 0 calc(var(--date-size) * 0.35) rgb(255 250 235 / 0.28);
 }
@@ -139,6 +133,25 @@ button {
 
 .moon-lit {
   color: var(--muted);
+}
+
+/*
+ * Phones and upright tablets: the digital clock reaches under the corner buttons. The date
+ * goes on two lines with the moon as tall as both, which leaves room for the buttons on the
+ * right. Each line is 0.78 high, plus 0.3 between them; 0.4 is the space before the moon.
+ */
+@media (max-aspect-ratio: 5/6), (max-height: 480px) and (orientation: landscape) {
+  .header {
+    --moon-size: 1.86;
+    --date-size: calc(100cqw / (var(--date-line-em, 6.3) + 0.4 + var(--moon-size)));
+    /* Only as much as the buttons really overlap. */
+    padding-right: max(0px, 44px - (100% - var(--lcd-width)) / 2);
+  }
+
+  .date {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .dial {
@@ -345,10 +358,8 @@ button {
     grid-column: 2;
   }
 
-  /* Below the gear here too. */
   .header {
     justify-self: center;
-    margin-top: 40px;
   }
 
   .readout {
@@ -426,13 +437,6 @@ button {
   right: max(env(safe-area-inset-right), 8px);
   display: flex;
   flex-direction: column;
-}
-
-/* Where the date runs under this corner, the buttons sit side by side to stay clear of it. */
-@media (max-aspect-ratio: 5/6), (max-height: 480px) and (orientation: landscape) {
-  .corner {
-    flex-direction: row-reverse;
-  }
 }
 
 .corner-button {

@@ -1,8 +1,8 @@
 /** Facts about the site, shared by the pages, the metadata and the structured data. */
 
 export const SITE_NAME = 'Precise Clock';
-/** Vercel sets the variable to the production domain, so copies of this project get their own. */
-export const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'precise-clock.vercel.app'}`;
+/** The main address, for search engines and shared links. Set SITE_URL to change it in a copy of this project. */
+export const SITE_URL = process.env.SITE_URL ?? 'https://clock.scrubulate.com';
 export const REPO_URL = 'https://github.com/plabradorjr/precise-clock';
 export const ACCURACY_DOC_URL = `${REPO_URL}/blob/main/docs/accuracy.md`;
 /** The heading of the same name in that document. */

@@ -301,9 +301,10 @@ export default function Clock() {
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
       const [weekday, date] = formatDate(zone, utc);
-      // The stylesheet sizes the header from this, so it has to be set before drawing.
-      const dateEm = (glass.weekday.widthOf(weekday) + glass.date.widthOf(date)).toFixed(3);
-      mainRef.current?.style.setProperty('--date-em', dateEm);
+      // The stylesheet sizes the header from these, so they have to be set before drawing.
+      const ems = [glass.weekday.widthOf(weekday), glass.date.widthOf(date)];
+      mainRef.current?.style.setProperty('--date-em', (ems[0] + ems[1]).toFixed(3));
+      mainRef.current?.style.setProperty('--date-line-em', Math.max(...ems).toFixed(3));
       glass.weekday.draw(weekday);
       glass.date.draw(date);
       headerRef.current?.setAttribute('aria-label', `${weekday}, ${date}`);

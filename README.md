@@ -1,11 +1,11 @@
 # Precise Clock
 
-An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [precise-clock.vercel.app](https://precise-clock.vercel.app).
+An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
 Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering and the current phase of the Moon on top, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
-- **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://precise-clock.vercel.app/about).
+- **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
 - `S` syncs now, `F` or double-click toggles fullscreen.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
@@ -69,7 +69,7 @@ npx vercel --prod        # or push to GitHub and import the repo in Vercel
 
 - **Region.** `vercel.json` pins the function to `cle1` (Cleveland), the closest Vercel region to Chicago. Precision is roughly half the round trip to the function region, so pick the region nearest wherever you'll use it most.
 - **Check NTP after deploying.** Open `https://<your-app>/api/time?debug`. If `ntp` is non-null, the server clock is NTP-verified. If `diagnostics.errors` shows timeouts, Vercel is blocking outbound UDP. The app then uses the platform clock and says so in settings; nothing else changes.
-- **Optional env vars.** `NTP_SERVERS="host[:port],host"` overrides the sources. `NTP_DISABLE=1` turns NTP off.
+- **Optional env vars.** `NTP_SERVERS="host[:port],host"` overrides the sources. `NTP_DISABLE=1` turns NTP off. `SITE_URL="https://your-domain"` sets the address given to search engines and shared links; set it if you deploy your own copy.
 - **Cost.** About 6 function invocations per minute per *visible* tab. An always-on display uses ~260k invocations a month, about a quarter of the Hobby plan's 1M. Raise `intervalMs` in `lib/time-sync.ts` to cut that.
 
 ## Caveats
