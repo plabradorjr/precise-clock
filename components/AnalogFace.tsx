@@ -76,13 +76,10 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now 
       </svg>
       <svg ref={svgRef} className="face" viewBox={VIEW_BOX} role="img" aria-label="Analog clock">
         <defs>
-          {/* Slanted, so the two edges of a hand catch the light at different places. */}
-          <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="6" y2="-32" spreadMethod="reflect">
-            <stop offset="0" stopColor="#262b30" />
-            <stop offset="0.35" stopColor="#3a4047" />
-            <stop offset="0.54" stopColor="#7b838b" />
-            <stop offset="0.73" stopColor="#3a4047" />
-            <stop offset="1" stopColor="#2c3137" />
+          {/* One fade along each hand, from its foot to its tip. */}
+          <linearGradient id="steel" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#98a0a8" />
+            <stop offset="1" stopColor="#1f2327" />
           </linearGradient>
         </defs>
         <g className="hands">
