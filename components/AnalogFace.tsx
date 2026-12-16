@@ -24,7 +24,7 @@ const NUMERALS = [
 
 /**
  * Hour and minute hands are obelisks: tall, slightly narrowing and pointed at the top, with a
- * flat face inside a raised border. `base` and `top` are half widths.
+ * flat face inside a border of dark polished steel. `base` and `top` are half widths.
  */
 function Obelisk({ base, top, foot, shoulder, tip }: Record<'base' | 'top' | 'foot' | 'shoulder' | 'tip', number>) {
   const d = `M0 ${tip}L${top} ${shoulder}L${base} ${foot}H${-base}L${-top} ${shoulder}Z`;
@@ -75,6 +75,26 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now 
         </g>
       </svg>
       <svg ref={svgRef} className="face" viewBox={VIEW_BOX} role="img" aria-label="Analog clock">
+        <defs>
+          {/* Slanted, so the two edges of a hand catch the light at different places. */}
+          <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="6" y2="-26" spreadMethod="reflect">
+            <stop offset="0" stopColor="#15181c" />
+            <stop offset="0.3" stopColor="#3b424a" />
+            <stop offset="0.46" stopColor="#7d8791" />
+            <stop offset="0.54" stopColor="#f2f6fa" />
+            <stop offset="0.62" stopColor="#6a737d" />
+            <stop offset="0.8" stopColor="#2a2f35" />
+            <stop offset="1" stopColor="#4c545d" />
+          </linearGradient>
+          {/* Nearly one red, with a soft shine every now and then. */}
+          <linearGradient id="red-metal" gradientUnits="userSpaceOnUse" x1="-5" y1="4" x2="5" y2="-42" spreadMethod="reflect">
+            <stop offset="0" stopColor="#e23c12" />
+            <stop offset="0.35" stopColor="#f24a1c" />
+            <stop offset="0.5" stopColor="#ff8660" />
+            <stop offset="0.65" stopColor="#f24a1c" />
+            <stop offset="1" stopColor="#e23c12" />
+          </linearGradient>
+        </defs>
         <g className="hands">
           <g ref={hourRef}>
             <Obelisk base={4.2} top={3.3} foot={10} shoulder={-46.5} tip={-53} />

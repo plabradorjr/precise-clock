@@ -8,7 +8,6 @@
   --tick: rgb(236 236 236 / 0.6);
   --accent: #ff5d24;
   --hand-face: #eef0f2;
-  --hand-border: #7f868e;
   --sheet: #141414;
   --field: rgb(255 255 255 / 0.08);
   --ok: #39c873;
@@ -214,18 +213,18 @@ button {
 /* A flat face with its border; the dark rim keeps the hands clear of the Moon and of each other. */
 .hand {
   fill: var(--hand-face);
-  stroke: var(--hand-border);
-  stroke-width: 1.4;
+  stroke: url('#steel');
+  stroke-width: 1.9;
 }
 
 .hand-rim {
   fill: none;
   stroke: rgb(0 0 0 / 0.55);
-  stroke-width: 2.8;
+  stroke-width: 3.2;
 }
 
 .hand-second {
-  fill: var(--accent);
+  fill: url('#red-metal');
   stroke: rgb(0 0 0 / 0.45);
   stroke-width: 1;
   paint-order: stroke;
@@ -236,7 +235,7 @@ button {
 }
 
 .cap.accent {
-  fill: var(--accent);
+  fill: url('#red-metal');
 }
 
 .pin {
