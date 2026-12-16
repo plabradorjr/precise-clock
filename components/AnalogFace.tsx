@@ -30,6 +30,7 @@ const SECOND_HAND =
 export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef }: Props) {
   return (
     <svg ref={svgRef} className="face" viewBox="-100 -100 200 200" role="img" aria-label="Analog clock">
+      <circle className="disc" r="100" />
       <g>
         {TICKS.map((i) => {
           const major = i % 5 === 0;
