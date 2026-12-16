@@ -2,7 +2,7 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering and the current phase of the Moon on top, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
+Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering on top, the Moon in its current phase as the face of the analog clock, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
@@ -34,6 +34,8 @@ The hands only move when the screen is redrawn, so between frames they show a sl
 ## The Moon
 
 The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Algorithms*, ch. 48) and is good to about an hour. *New Moon*, *First Quarter*, *Full Moon* and *Last Quarter* are shown for about half a day either side of the exact moment. The picture is drawn as seen from the northern hemisphere, north up.
+
+It is dimmed so that the hands stay readable at full moon, and redrawn every 10 minutes.
 
 `public/moon.webp` holds the brightness and relief of the near side, so craters are shaded for the current direction of the Sun. It is built by `scripts/build-moon.mjs` from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) by NASA's Scientific Visualization Studio.
 
@@ -98,7 +100,7 @@ components/Settings.tsx   settings panel with sync and accuracy stats
 components/About.tsx      the text behind the question mark and at /about
 components/Panel.tsx      the side panel both of them open in
 components/DigitalFace.tsx the orange LCD
-components/Moon.tsx       the Moon and the name of its phase
+components/Moon.tsx       the face of the dial: the Moon and the name of its phase
 components/ZonePicker.tsx zone search
 lib/time-sync.ts          sync engine (framework-free)
 lib/interval.ts           Marzullo interval fusion

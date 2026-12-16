@@ -64,18 +64,29 @@ export function readMoonTexture(rgba: ArrayLike<number>, size: number): MoonText
   return { size, albedo: panel(0), nx: panel(1), ny: panel(2) };
 }
 
-/** Light reflected by the night side, so the sphere stays visible. */
-const EARTHSHINE = 0.12;
+/** The Moon sits behind the hands of the clock, so even its brightest parts stay dim. */
+const DAYLIGHT = 0.5;
+/** The night side is as light as a plain clock face, with the ground just showing. */
+const NIGHT_BASE = 0.036;
+const EARTHSHINE = 0.035;
 
-/** RGBA pixels of the Moon lit from the direction of the Sun, transparent outside the disc. */
-export function shadeMoon(tex: MoonTexture, elongation: number): Uint8ClampedArray<ArrayBuffer> {
+/**
+ * RGBA pixels of the Moon lit from the direction of the Sun, transparent outside the disc.
+ * Rows `from` to `to` are written into `out`, so a big picture can be drawn a slice at a time.
+ */
+export function shadeMoon(
+  tex: MoonTexture,
+  elongation: number,
+  out = new Uint8ClampedArray(tex.size * tex.size * 4),
+  from = 0,
+  to = tex.size,
+): Uint8ClampedArray<ArrayBuffer> {
   const { size } = tex;
-  const out = new Uint8ClampedArray(size * size * 4);
   const lx = Math.sin(elongation * RAD);
   const lz = -Math.cos(elongation * RAD);
   const c = (size - 1) / 2;
   const r = size / 2 - 1;
-  for (let y = 0, i = 0; y < size; y++) {
+  for (let y = from, i = from * size; y < to; y++) {
     for (let x = 0; x < size; x++, i++) {
       const px = (x - c) / r;
       const py = (c - y) / r;
@@ -84,8 +95,11 @@ export function shadeMoon(tex: MoonTexture, elongation: number): Uint8ClampedArr
       if (edge === 0) continue;
 
       const pz = Math.sqrt(Math.max(0, 1 - px * px - py * py));
-      const nx = tex.nx[i] / 127.5 - 1;
-      const ny = tex.ny[i] / 127.5 - 1;
+      // Towards the rim use the plain sphere: there the picture's rounding and compression
+      // would tip the ground out of sight and leave a ragged edge.
+      const relief = Math.min(1, pz / 0.45);
+      const nx = px + (tex.nx[i] / 127.5 - 1 - px) * relief;
+      const ny = py + (tex.ny[i] / 127.5 - 1 - py) * relief;
       const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       // Ground that the smooth sphere hides from the Sun stays dark, whatever its slope.
       const overHorizon = Math.min(1, Math.max(0, (px * lx + pz * lz) / 0.06 + 0.5));
@@ -93,12 +107,12 @@ export function shadeMoon(tex: MoonTexture, elongation: number): Uint8ClampedArr
       // Moon dust scatters light back, so the disc is flatter than a plain ball; mix the two.
       const lit = sun > 0 ? 0.55 * sun + 0.75 * (sun / (sun + Math.max(0.12, pz))) : 0;
       const albedo = (tex.albedo[i] / 255) ** 1.25;
-      const day = albedo * lit * 1.75;
-      const night = albedo * EARTHSHINE * (0.5 + pz);
+      const day = albedo * lit * 1.75 * DAYLIGHT;
+      const night = NIGHT_BASE + albedo * EARTHSHINE * (0.5 + pz);
       const o = i * 4;
-      out[o] = 255 * Math.pow(Math.min(1, day + night * 0.8), 0.8);
+      out[o] = 255 * Math.pow(Math.min(1, day + night * 0.9), 0.8);
       out[o + 1] = 255 * Math.pow(Math.min(1, day * 0.975 + night * 0.95), 0.8);
-      out[o + 2] = 255 * Math.pow(Math.min(1, day * 0.92 + night * 1.35), 0.8);
+      out[o + 2] = 255 * Math.pow(Math.min(1, day * 0.92 + night * 1.15), 0.8);
       out[o + 3] = 255 * edge;
     }
   }

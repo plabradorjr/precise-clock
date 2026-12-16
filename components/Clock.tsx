@@ -5,7 +5,6 @@ import Link from 'next/link';
 import About from './About';
 import AnalogFace from './AnalogFace';
 import DigitalFace from './DigitalFace';
-import Moon from './Moon';
 import Panel from './Panel';
 import Settings from './Settings';
 import ZonePicker from './ZonePicker';
@@ -25,18 +24,38 @@ const ORBIT = [
   [0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
 ] as const;
 
-/** "Tue" and "Dec 15, 2026" in the reader's language. */
-const dateFormats = new Map<string, [Intl.DateTimeFormat, Intl.DateTimeFormat]>();
-function formatDate(tz: string, utc: number): [weekday: string, date: string] {
-  let f = dateFormats.get(tz);
-  if (!f) {
-    f = [
-      new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: tz }),
-      new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz }),
-    ];
-    dateFormats.set(tz, f);
+interface DateText {
+  weekday: string;
+  /** "Dec 15, 2026", for one line. */
+  date: string;
+  /** "Dec 15," and "2026", for two. */
+  monthDay: string;
+  year: string;
+}
+
+/** The date in the reader's language. */
+const dateFormats = new Map<string, (utc: number) => DateText>();
+function formatDate(timeZone: string, utc: number): DateText {
+  let format = dateFormats.get(timeZone);
+  if (!format) {
+    const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone });
+    const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
+    const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone });
+    const year = new Intl.DateTimeFormat(undefined, { year: 'numeric', timeZone });
+    format = (t) => {
+      // Keep the comma before the year in languages that write one.
+      const parts = date.formatToParts(t);
+      const beforeYear = parts[parts.findIndex((part) => part.type === 'year') - 1]?.value.trim();
+      return {
+        weekday: weekday.format(t),
+        date: date.format(t),
+        monthDay: monthDay.format(t) + (beforeYear === ',' ? ',' : ''),
+        year: year.format(t),
+      };
+    };
+    dateFormats.set(timeZone, format);
   }
-  return [f[0].format(utc), f[1].format(utc)];
+  return format(utc);
 }
 
 function zoneLabel(tz: string, utc: number, offset: number): string {
@@ -226,6 +245,8 @@ export default function Clock() {
   const lcdRef = useRef<SVGSVGElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const weekdayRef = useRef<HTMLSpanElement>(null);
+  const monthDayRef = useRef<HTMLSpanElement>(null);
+  const yearRef = useRef<HTMLSpanElement>(null);
   const dateRef = useRef<HTMLSpanElement>(null);
   const zoneRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
@@ -294,20 +315,26 @@ export default function Clock() {
     const glass = {
       weekday: new GlassText(weekdayRef.current!, { weight: 400, outline: 0.052 }),
       date: new GlassText(dateRef.current!, { weight: 500, outline: 0.06 }),
+      monthDay: new GlassText(monthDayRef.current!, { weight: 500, outline: 0.06 }),
+      year: new GlassText(yearRef.current!, { weight: 500, outline: 0.06 }),
     };
     let offset = 0;
     let live = false;
 
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
-      const [weekday, date] = formatDate(zone, utc);
+      const text = formatDate(zone, utc);
       // The stylesheet sizes the header from these, so they have to be set before drawing.
-      const ems = [glass.weekday.widthOf(weekday), glass.date.widthOf(date)];
-      mainRef.current?.style.setProperty('--date-em', (ems[0] + ems[1]).toFixed(3));
-      mainRef.current?.style.setProperty('--date-line-em', Math.max(...ems).toFixed(3));
-      glass.weekday.draw(weekday);
-      glass.date.draw(date);
-      headerRef.current?.setAttribute('aria-label', `${weekday}, ${date}`);
+      const weekdayEm = glass.weekday.widthOf(text.weekday);
+      const oneLine = weekdayEm + glass.date.widthOf(text.date);
+      const twoLines = Math.max(weekdayEm + glass.monthDay.widthOf(text.monthDay), glass.year.widthOf(text.year));
+      mainRef.current?.style.setProperty('--date-em', oneLine.toFixed(3));
+      mainRef.current?.style.setProperty('--date-line-em', twoLines.toFixed(3));
+      glass.weekday.draw(text.weekday);
+      glass.date.draw(text.date);
+      glass.monthDay.draw(text.monthDay);
+      glass.year.draw(text.year);
+      headerRef.current?.setAttribute('aria-label', `${text.weekday}, ${text.date}`);
       setText(zoneRef.current, zoneLabel(zone, utc, offset));
 
       const s = engine.snapshot(perf);
@@ -390,7 +417,7 @@ export default function Clock() {
     };
 
     const onResize = () => {
-      for (const text of Object.values(glass)) text.invalidate();
+      for (const line of Object.values(glass)) line.invalidate();
       refreshRef.current();
     };
     const onVisibility = () => {
@@ -483,14 +510,15 @@ export default function Clock() {
     <main ref={mainRef} className="app">
       <header className="header">
         <div ref={headerRef} className="date" role="img" aria-label="Date">
-          <span ref={weekdayRef} className="glass weekday" />
-          <span ref={dateRef} className="glass" />
+          <span ref={weekdayRef} className="glass" />
+          <span ref={dateRef} className="glass one-line" />
+          <span ref={monthDayRef} className="glass two-lines" />
+          <span ref={yearRef} className="glass two-lines year" />
         </div>
-        <Moon now={now} />
       </header>
 
       <div className="dial" onDoubleClick={toggleFullscreen}>
-        <AnalogFace svgRef={svgRef} hourRef={hourRef} minuteRef={minuteRef} secondRef={secondRef} />
+        <AnalogFace svgRef={svgRef} hourRef={hourRef} minuteRef={minuteRef} secondRef={secondRef} now={now} />
       </div>
 
       <section className="readout" aria-label="Digital time">

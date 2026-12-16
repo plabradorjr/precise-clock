@@ -1,10 +1,13 @@
 import type { Ref } from 'react';
+import Moon from './Moon';
 
 interface Props {
   svgRef: Ref<SVGSVGElement>;
   hourRef: Ref<SVGGElement>;
   minuteRef: Ref<SVGGElement>;
   secondRef: Ref<SVGGElement>;
+  /** Best estimate of UTC in ms, for the phase of the Moon. */
+  now: () => number;
 }
 
 /** Numerals replace the ticks at 12, 3, 6 and 9, and the ones XII and VI would touch. */
@@ -23,15 +26,18 @@ const NUMERALS = [
 const SECOND_HAND =
   'M0 -90C0.3 -87 0.38 -84 0.38 -80C0.42 -50 0.5 -20 0.5 9C0.6 12 2.1 14 2.1 17C2.1 19.5 0.8 20.5 0 23C-0.8 20.5 -2.1 19.5 -2.1 17C-2.1 14 -0.6 12 -0.5 9C-0.5 -20 -0.42 -50 -0.38 -80C-0.38 -84 -0.3 -87 0 -90Z';
 
+const VIEW_BOX = '-100 -100 200 200';
+
 /**
- * Static dial. Hands are rotated imperatively every frame by the parent; ticks
- * use integer-degree rotations so server and client markup are identical.
+ * The Moon, the printed dial and the hands, stacked. Only the hands are redrawn every frame, by
+ * the parent; the rest keeps still underneath. Ticks use integer-degree rotations so server and
+ * client markup are identical.
  */
-export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef }: Props) {
+export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now }: Props) {
   return (
-    <svg ref={svgRef} className="face" viewBox="-100 -100 200 200" role="img" aria-label="Analog clock">
-      <circle className="disc" r="100" />
-      <g>
+    <div className="analog">
+      <Moon now={now} />
+      <svg className="print" viewBox={VIEW_BOX} aria-hidden>
         {TICKS.map((i) => {
           const major = i % 5 === 0;
           return (
@@ -46,28 +52,32 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef }: Pr
             />
           );
         })}
-      </g>
-      <g className="numerals">
-        {NUMERALS.map((n) => (
-          <text key={n.text} x={n.x} y={n.y} textAnchor={n.anchor}>
-            {n.text}
-          </text>
-        ))}
-      </g>
-      <g className="hands">
-        <g ref={hourRef}>
-          <line className="hand hour" x1="0" y1="8" x2="0" y2="-50" />
+        <g className="numerals">
+          {NUMERALS.map((n) => (
+            <text key={n.text} x={n.x} y={n.y} textAnchor={n.anchor}>
+              {n.text}
+            </text>
+          ))}
         </g>
-        <g ref={minuteRef}>
-          <line className="hand minute" x1="0" y1="10" x2="0" y2="-77" />
+      </svg>
+      <svg ref={svgRef} className="face" viewBox={VIEW_BOX} role="img" aria-label="Analog clock">
+        <g className="hands">
+          <g ref={hourRef}>
+            <line className="hand-edge hour" x1="0" y1="8" x2="0" y2="-50" />
+            <line className="hand hour" x1="0" y1="8" x2="0" y2="-50" />
+          </g>
+          <g ref={minuteRef}>
+            <line className="hand-edge minute" x1="0" y1="10" x2="0" y2="-77" />
+            <line className="hand minute" x1="0" y1="10" x2="0" y2="-77" />
+          </g>
+          <circle className="cap" r="4" />
+          <g ref={secondRef}>
+            <path className="hand second" d={SECOND_HAND} />
+          </g>
+          <circle className="cap accent" r="2.5" />
+          <circle className="pin" r="0.9" />
         </g>
-        <circle className="cap" r="4" />
-        <g ref={secondRef}>
-          <path className="hand second" d={SECOND_HAND} />
-        </g>
-        <circle className="cap accent" r="2.5" />
-        <circle className="pin" r="0.9" />
-      </g>
-    </svg>
+      </svg>
+    </div>
   );
 }

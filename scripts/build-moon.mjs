@@ -1,6 +1,6 @@
 /**
  * Builds public/moon.webp from NASA's CGI Moon Kit (public domain):
- *   https://svs.gsfc.nasa.gov/4720 -> lroc_color_poles_2k.tif and ldem_4_uint.tif
+ *   https://svs.gsfc.nasa.gov/4720 -> lroc_color_poles_4k.tif and ldem_16_uint.tif
  * Usage: node scripts/build-moon.mjs <folder with both files>
  *
  * The maps are projected onto the near side of the globe. The output is three greyscale
@@ -9,16 +9,16 @@
 import path from 'node:path';
 import sharp from 'sharp';
 
-const SIZE = 360;
+const SIZE = 840;
 /** Real slopes are too gentle to see at this size. */
-const EXAGGERATION = 5;
+const EXAGGERATION = 3.5;
 const MOON_RADIUS_M = 1_737_400;
 
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/build-moon.mjs <folder with the NASA files>');
 
-const color = await sharp(path.join(dir, 'lroc_color_poles_2k.tif')).greyscale().raw().toBuffer({ resolveWithObject: true });
-const height = await sharp(path.join(dir, 'ldem_4_uint.tif'))
+const color = await sharp(path.join(dir, 'lroc_color_poles_4k.tif')).greyscale().raw().toBuffer({ resolveWithObject: true });
+const height = await sharp(path.join(dir, 'ldem_16_uint.tif'))
   .toColourspace('grey16')
   .raw({ depth: 'ushort' })
   .toBuffer({ resolveWithObject: true });
@@ -41,7 +41,7 @@ const metres = (lon, lat) => sample(heights, height.info, lon, lat) * 0.5;
 const out = Buffer.alloc(SIZE * 3 * SIZE);
 const c = (SIZE - 1) / 2;
 const r = SIZE / 2 - 1;
-const step = 0.4 * (Math.PI / 180);
+const step = 0.2 * (Math.PI / 180);
 for (let y = 0; y < SIZE; y++) {
   for (let x = 0; x < SIZE; x++) {
     let [px, py] = [(x - c) / r, (c - y) / r];
@@ -53,7 +53,7 @@ for (let y = 0; y < SIZE; y++) {
     const lon = Math.atan2(px, pz);
     const cos = Math.max(0.1, Math.cos(lat));
     // Near the rim a pixel spans many craters, which would turn into noise; fade the relief out.
-    const fade = Math.min(1, pz / 0.5) ** 1.5;
+    const fade = Math.min(1, pz / 0.7) ** 2.2;
     const k = (EXAGGERATION * fade) / MOON_RADIUS_M / (2 * step);
     const east = ((metres(lon + step, lat) - metres(lon - step, lat)) * k) / cos;
     const north = (metres(lon, lat + step) - metres(lon, lat - step)) * k;
@@ -69,6 +69,6 @@ for (let y = 0; y < SIZE; y++) {
   }
 }
 const info = await sharp(out, { raw: { width: SIZE * 3, height: SIZE, channels: 1 } })
-  .webp({ quality: 88 })
+  .webp({ quality: 78 })
   .toFile('public/moon.webp');
 console.log(`public/moon.webp ${info.width}x${info.height}, ${(info.size / 1024).toFixed(0)} KB`);

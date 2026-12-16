@@ -1,1 +1,1 @@
-An analog clock with Roman numerals above an orange digital clock showing milliseconds, with the date and the moon on top.
+An analog clock with Roman numerals and the Moon as its face, above an orange digital clock showing milliseconds.
