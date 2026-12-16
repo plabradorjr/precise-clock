@@ -1,11 +1,8 @@
-import type { ReactNode } from 'react';
 import { ACCURACY_DOC_URL, COMPARISON_DOC_URL, HOW_IT_WORKS_URL, REPO_URL } from '@/lib/site';
 
 interface Props {
   /** Level of the section headings: h2 on the page, h3 inside the panel. */
   heading: 'h2' | 'h3';
-  /** The current accuracy on this device, where it is known. */
-  live?: ReactNode;
 }
 
 /** Measured on December 15, 2026; docs/accuracy.md has the readings behind each row. */
@@ -17,7 +14,7 @@ const COMPARISON = [
 ];
 
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
-export default function About({ heading: H, live }: Props) {
+export default function About({ heading: H }: Props) {
   return (
     <div className="about">
       <p className="about-lead">
@@ -27,8 +24,6 @@ export default function About({ heading: H, live }: Props) {
         </a>
         , this online clock was more accurate than time.gov, time.is, and clock.zone.
       </p>
-      {/* <p>Every minute it asks a time server how wrong your device is, and shows the corrected time.</p>
-      {live} */}
 
       <H>How accurate is it?</H>
       <p>

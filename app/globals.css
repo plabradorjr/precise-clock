@@ -672,13 +672,6 @@ label.row {
   line-height: 1.4;
 }
 
-.about-live {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--field);
-  font-variant-numeric: tabular-nums;
-}
-
 /* The page itself doesn't scroll (see body), so this does. */
 .about-page {
   height: 100dvh;

@@ -72,14 +72,6 @@ function frameStats(f: FrameSnapshot | null, s: Snapshot): string[] {
   ];
 }
 
-/** The live line in the About panel. */
-function aboutNow(s: Snapshot): string {
-  if (s.bound === null) return 'Right now: still measuring the time on this device.';
-  const offset = s.deviceOffset ?? 0;
-  const device = Math.abs(offset) < 0.5 ? 'exactly right' : deviceClockText(offset);
-  return `Right now: within ${formatBound(s.bound)} of UTC. Your device’s own clock is ${device}.`;
-}
-
 function deviceClockText(offset: number): string {
   if (Math.abs(offset) < 0.5) return 'in sync';
   return `${formatSigned(Math.abs(offset)).slice(1)} ${offset > 0 ? 'fast' : 'slow'}`;
@@ -231,7 +223,6 @@ export default function Clock() {
   const statsRef = useRef<HTMLButtonElement>(null);
   const displayRowsRef = useRef<HTMLDivElement>(null);
   const syncRowsRef = useRef<HTMLDivElement>(null);
-  const aboutRef = useRef<HTMLParagraphElement>(null);
 
   const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
   const hour12 = prefs.hour === 'auto' ? localeHour12 : prefs.hour === '12';
@@ -260,7 +251,7 @@ export default function Clock() {
     hour12Ref.current = hour12;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, aboutOpen, prefs.showStats]);
+  }, [tz, hour12, settingsOpen, prefs.showStats]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -313,7 +304,6 @@ export default function Clock() {
       if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
       const stats = [...syncStats(s), ...frameStats(f, s)];
       statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
-      setText(aboutRef.current, aboutNow(s));
       if (settingsOpenRef.current) {
         if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
         if (syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
@@ -582,7 +572,7 @@ export default function Clock() {
       />
 
       <Panel open={aboutOpen} title="About this clock" onClose={() => setAboutOpen(false)}>
-        {aboutOpen && <About heading="h3" live={<p ref={aboutRef} className="about-live" />} />}
+        {aboutOpen && <About heading="h3" />}
       </Panel>
 
       <ZonePicker
