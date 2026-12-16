@@ -71,6 +71,15 @@ export function parsePop(id: string | null): string | null {
   return parts.length >= 2 && /^[a-z]{3}\d$/.test(parts[0]) ? parts[0] : null;
 }
 
+/**
+ * The last part of x-vercel-id holds the time the request reached the edge (UTC ms). This isn't
+ * documented by Vercel, so anything unexpected counts as "not reported".
+ */
+export function parseEdgeTime(id: string | null): number | null {
+  const m = id?.match(/::[a-z0-9]+-(\d{13})-[0-9a-f]+$/);
+  return m ? Number(m[1]) : null;
+}
+
 async function resourceEntry(href: string): Promise<PerformanceResourceTiming | null> {
   for (let i = 0; i < 4; i++) {
     const list = performance.getEntriesByName(href, 'resource');
@@ -118,6 +127,7 @@ export function createExchange(endpoint: string): (seq: number) => Promise<Excha
       t3 = e.responseStart;
       timing = 'resource';
     }
-    return { t0, t3, reply, timing, pop: parsePop(res.headers.get('x-vercel-id')) };
+    const id = res.headers.get('x-vercel-id');
+    return { t0, t3, reply, timing, pop: parsePop(id), edgeAt: parseEdgeTime(id) };
   };
 }

@@ -1,8 +1,11 @@
-# Time: a precise, minimal clock
+# Precise Clock
+
+An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [precise-clock.vercel.app](https://precise-clock.vercel.app).
 
 Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering and the current phase of the Moon on top, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
+- **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://precise-clock.vercel.app/about).
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
 - `S` syncs now, `F` or double-click toggles fullscreen.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
@@ -11,7 +14,7 @@ Full-screen analog clock with a sweeping second hand, an orange seven-segment LC
 
 | Label | Example | Meaning |
 | --- | --- | --- |
-| **Clock accuracy** | ±0.7 ms | The time shown is guaranteed to be within this of UTC (assuming the server's clock is right). It's a causal bound, not a statistical guess, and it grows slowly between syncs. The dot is green when all is well. |
+| **Clock accuracy** | ±13 ms | The furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*). It grows slowly between syncs. The dot is green when all is well. |
 | **Last sync** | 12s ago | When the last sync finished. Syncs run every 60 s while the tab is visible. |
 | **Device clock** | 1 ms slow | How far off your device's own clock is. "In use" means the clock is running on it until the next sync succeeds. |
 | **Frame rate** | 60.0 fps | Frames drawn in the last second. |
@@ -37,12 +40,16 @@ The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Alg
 ## How the time is obtained
 
 1. **Server timestamps** (`app/api/time/route.ts`, Node runtime). `process.hrtime` is anchored to the exact instant `Date.now()` ticks, bracketed by monotonic reads, so timestamps have ~10 µs resolution instead of 1 ms. `t1` is the first statement and `t2` the last, so all server work counts as hold time and is excluded from the round trip.
-2. **Server clock verification** (`lib/server/ntp.ts`). Each warm instance runs SNTP against `time.cloudflare.com`, `0.pool.ntp.org` and `1.pool.ntp.org`. These are all non-leap-smearing sources; Google and AWS smear, and mixing the two kinds is discouraged. The results are fused with Marzullo's algorithm, which outvotes a bad server. The platform clock (AWS-disciplined on Vercel) is only corrected if NTP proves it wrong (offset larger than the error bound).
-3. **Browser sync** (`lib/time-sync.ts`, `lib/browser.ts`). Each sync is a burst of 8 requests (6 thereafter). Each request is timed with the Resource Timing API (`requestStart`/`responseStart`). Those are network-stack timestamps, so DNS, TLS and main-thread delays drop out. Every exchange gives a hard interval for the clock offset: a reply can't arrive before it was sent. The intervals are intersected with Marzullo's algorithm. The midpoint is the estimate and the half-width is the displayed ±. The remaining error is only the asymmetry between the *fastest* outbound and return paths.
+2. **Server clock verification** (`lib/server/ntp.ts`). Each warm instance runs SNTP against `time.cloudflare.com`, `0.pool.ntp.org` and `1.pool.ntp.org`. These are all non-leap-smearing sources; Google and AWS smear, and mixing the two kinds is discouraged. The results are fused with Marzullo's algorithm, which outvotes a bad server. On Vercel the platform clock is allowed 1 ms of error and only corrected if NTP proves it wrong (offset larger than the error bound). Anywhere else, such as a laptop running `npm run dev`, the server follows NTP and counts its uncertainty in the ±, so expect a larger figure there.
+3. **Browser sync** (`lib/time-sync.ts`, `lib/browser.ts`). Each sync is a burst of 8 requests (6 thereafter). Each request is timed with the Resource Timing API (`requestStart`/`responseStart`). Those are network-stack timestamps, so DNS, TLS and main-thread delays drop out. Every exchange gives a hard interval for the clock offset: a reply can't arrive before it was sent. The intervals are intersected with Marzullo's algorithm. The midpoint is the estimate and the half-width is the displayed ±. The remaining error is only the asymmetry between the *fastest* outbound and return paths. On Vercel the function starts 15 to 20 ms after the request reaches the data center, which would count as asymmetry, so the arrival time in the `x-vercel-id` response header is used instead (with 3 ms allowed for that clock). Vercel doesn't document that part of the header; if it ever changes, the app goes back to the function's own timestamps.
 4. **Between syncs**, time runs on the monotonic clock (`performance.now()`). After a few minutes the engine measures that clock's drift (ppm) and corrects for it. Until then it assumes 20 ppm when growing the ±.
 5. **Sleep and clock changes.** macOS and iOS pause `performance.now()` during sleep. The engine detects this by comparing it with `Date.now()`. It falls back to the device clock (minus its measured error) for the moment until a fresh sync. It also resyncs when the tab returns or the network comes back, and stops polling while the tab is hidden.
 6. **Display latency.** Each frame shows the time at which it will actually reach the screen (one frame after `requestAnimationFrame`).
 7. **Cross-origin isolation** (COOP/COEP headers in `next.config.ts`) raises Chromium's timer resolution from 100 µs to 5 µs, which tightens every interval.
+
+## Measured accuracy
+
+About **1 ms** from 16 NTP servers, tested on December 15, 2026 from a home connection near Chicago, about 25 ms from the server and back. The displayed limit there is about ±13 ms, and it grows with distance from the server. [docs/accuracy.md](docs/accuracy.md) has the method, the results and what they don't cover.
 
 ## Deploy to Vercel
 
@@ -66,7 +73,7 @@ npx vercel --prod        # or push to GitHub and import the repo in Vercel
 
 ```bash
 npm run dev        # http://localhost:3000
-npm test           # 49 unit tests: interval fusion, sync engine (simulated network, drift, sleep), NTP client, frame stats, moon, zones
+npm test           # 53 unit tests: interval fusion, sync engine (simulated network, drift, sleep), NTP client, frame stats, moon, zones
 npm run typecheck
 npm run build
 ```
@@ -74,9 +81,13 @@ npm run build
 ```
 app/api/time/route.ts     time endpoint
 app/page.tsx, layout.tsx  static shell (served from the CDN)
+app/about/page.tsx        the about page
+app/robots.ts, sitemap.ts for search engines; the site's name and description are in lib/site.ts
 components/Clock.tsx      render loop, date, stats strip, preferences, wake lock
 components/AnalogFace.tsx the dial
 components/Settings.tsx   settings panel with sync and accuracy stats
+components/About.tsx      the text behind the question mark and at /about
+components/Panel.tsx      the side panel both of them open in
 components/DigitalFace.tsx the orange LCD
 components/Moon.tsx       the Moon and the name of its phase
 components/ZonePicker.tsx zone search
@@ -90,4 +101,9 @@ lib/frame-stats.ts        frame rate, missed frames, hand accuracy
 lib/server/               high-resolution clock, SNTP client, NTP state
 lib/tz.ts, format.ts, prefs.ts
 tests/                    Vitest suites
+docs/accuracy.md          how accuracy is measured
 ```
+
+## License
+
+[MIT](LICENSE). The Moon picture is built from NASA images, which are in the public domain.

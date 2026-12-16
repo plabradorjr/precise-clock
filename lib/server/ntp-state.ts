@@ -12,6 +12,13 @@ const RETRY_AFTER_MS = 60_000;
 /** A cold instance waits this long for its first NTP check (between t1 and t2, so it never inflates the measured RTT). */
 const COLD_WAIT_MS = 250;
 
+/**
+ * Vercel's clocks are disciplined by AWS; allow them 1 ms. Anywhere else (such as a laptop
+ * running `next dev`) the clock can't be taken on trust: use NTP, or admit not knowing.
+ */
+const VERCEL_CLOCK_ERR_MS = 1;
+const UNVERIFIED_CLOCK_ERR_MS = 50;
+
 const servers = parseServerList(process.env.NTP_SERVERS, DEFAULT_SERVERS);
 const disabled = process.env.NTP_DISABLE === '1';
 
@@ -53,7 +60,7 @@ export interface NtpSummary {
 export interface Correction {
   /** Added to the platform clock (ms). */
   offset: number;
-  /** Uncertainty the server vouches for after correction (ms); 0 when the platform clock is trusted. */
+  /** How far the resulting time can be from UTC (ms). */
   err: number;
   src: 'ntp' | 'platform';
   ntp: NtpSummary | null;
@@ -62,12 +69,17 @@ export interface Correction {
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
- * The platform clock (AWS-disciplined on Vercel) is trusted unless NTP proves it
- * wrong: a correction is applied only when the sources agree and the measured
- * offset exceeds its own error bound.
+ * On Vercel the platform clock is trusted unless NTP proves it wrong: a correction is applied
+ * only when the sources agree and the measured offset exceeds its own error bound. Elsewhere
+ * NTP is used whenever the sources agree.
  */
-export function toCorrection(r: NtpResult | null, nowMono: number): Correction {
-  if (!r) return { offset: 0, err: 0, src: 'platform', ntp: null };
+export function toCorrection(
+  r: NtpResult | null,
+  nowMono: number,
+  trustPlatform = process.env.VERCEL === '1',
+): Correction {
+  const platformErr = trustPlatform ? VERCEL_CLOCK_ERR_MS : UNVERIFIED_CLOCK_ERR_MS;
+  if (!r) return { offset: 0, err: platformErr, src: 'platform', ntp: null };
   const ntp: NtpSummary = {
     offset: round3(r.offset),
     bound: round3(r.bound),
@@ -77,8 +89,10 @@ export function toCorrection(r: NtpResult | null, nowMono: number): Correction {
     servers: r.agreeing,
   };
   const consensus = r.total < 2 || r.agree >= 2;
-  if (consensus && Math.abs(r.offset) > r.bound) return { offset: r.offset, err: r.bound, src: 'ntp', ntp };
-  return { offset: 0, err: 0, src: 'platform', ntp };
+  if (consensus && (!trustPlatform || Math.abs(r.offset) > r.bound)) {
+    return { offset: r.offset, err: r.bound, src: 'ntp', ntp };
+  }
+  return { offset: 0, err: platformErr, src: 'platform', ntp };
 }
 
 export async function currentCorrection(): Promise<Correction> {

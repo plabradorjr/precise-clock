@@ -1,9 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import About from './About';
 import AnalogFace from './AnalogFace';
 import DigitalFace from './DigitalFace';
 import Moon from './Moon';
+import Panel from './Panel';
 import Settings from './Settings';
 import ZonePicker from './ZonePicker';
 import { createExchange, measureTimerResolution } from '@/lib/browser';
@@ -12,6 +15,7 @@ import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } f
 import { DEFAULT_PREFS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { GlassText } from '@/lib/glass';
 import { digitPath } from '@/lib/segments';
+import { REPO_URL } from '@/lib/site';
 import { DEFAULT_CONFIG, TimeSyncEngine, type Snapshot } from '@/lib/time-sync';
 import { cityName, formatUtcOffset, systemTimeZone, zoneAbbreviation, zoneOffsetMs } from '@/lib/tz';
 
@@ -67,6 +71,14 @@ function frameStats(f: FrameSnapshot | null, s: Snapshot): string[] {
     `${f.missed} of ${f.refreshes}`,
     err === null ? 'unknown' : `within ${err.toFixed(1)} ms`,
   ];
+}
+
+/** The live line in the About panel. */
+function aboutNow(s: Snapshot): string {
+  if (s.bound === null) return 'Right now: still measuring the time on this device.';
+  const offset = s.deviceOffset ?? 0;
+  const device = Math.abs(offset) < 0.5 ? 'exactly right' : deviceClockText(offset);
+  return `Right now: within ${formatBound(s.bound)} of UTC. Your device’s own clock is ${device}.`;
 }
 
 function deviceClockText(offset: number): string {
@@ -198,6 +210,7 @@ export default function Clock() {
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const engineRef = useRef<TimeSyncEngine | null>(null);
   const tzRef = useRef('UTC');
@@ -219,6 +232,7 @@ export default function Clock() {
   const statsRef = useRef<HTMLButtonElement>(null);
   const displayRowsRef = useRef<HTMLDivElement>(null);
   const syncRowsRef = useRef<HTMLDivElement>(null);
+  const aboutRef = useRef<HTMLParagraphElement>(null);
 
   const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
   const hour12 = prefs.hour === 'auto' ? localeHour12 : prefs.hour === '12';
@@ -247,7 +261,7 @@ export default function Clock() {
     hour12Ref.current = hour12;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, prefs.showStats]);
+  }, [tz, hour12, settingsOpen, aboutOpen, prefs.showStats]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -300,6 +314,7 @@ export default function Clock() {
       if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
       const stats = [...syncStats(s), ...frameStats(f, s)];
       statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
+      setText(aboutRef.current, aboutNow(s));
       if (settingsOpenRef.current) {
         if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
         if (syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
@@ -401,6 +416,7 @@ export default function Clock() {
         setPickerOpen(true);
       } else if (k === 's') void engine.syncNow();
       else if (k === 'i') setSettingsOpen(true);
+      else if (k === '?') setAboutOpen(true);
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -509,19 +525,44 @@ export default function Clock() {
         ))}
       </button>
 
-      <button
-        type="button"
-        className="gear"
-        onClick={() => setSettingsOpen(true)}
-        aria-haspopup="dialog"
-        aria-label="Settings"
-        title="Settings (I)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden>
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      </button>
+      <nav className="corner" aria-label="Settings and information">
+        <button
+          type="button"
+          className="corner-button"
+          onClick={() => setSettingsOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Settings"
+          title="Settings (I)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        <Link
+          href="/about"
+          prefetch={false}
+          className="corner-button"
+          onClick={(e) => {
+            // Open in place so the clock keeps running, unless a new tab was asked for.
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            setAboutOpen(true);
+          }}
+          aria-haspopup="dialog"
+          aria-label="About this clock and its accuracy"
+          title="About (?)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
+          </svg>
+        </Link>
+      </nav>
+
+      <a className="source" href={REPO_URL} target="_blank" rel="noopener">
+        Open source
+      </a>
 
       <Settings
         open={settingsOpen}
@@ -541,6 +582,10 @@ export default function Clock() {
         }}
         onClose={() => setSettingsOpen(false)}
       />
+
+      <Panel open={aboutOpen} title="About this clock" onClose={() => setAboutOpen(false)}>
+        {aboutOpen && <About heading="h3" live={<p ref={aboutRef} className="about-live" />} />}
+      </Panel>
 
       <ZonePicker
         open={pickerOpen}

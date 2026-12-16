@@ -8,6 +8,7 @@ import {
   type EngineDeps,
   type Exchange,
 } from '../lib/time-sync';
+import { parseEdgeTime } from '../lib/browser';
 import { exp, rng } from './helpers';
 
 const UTC0 = 1_797_000_000_000; // a 2026-era epoch offset
@@ -28,7 +29,12 @@ class World {
     readonly deviceError: number,
     readonly clientRes: number,
     seed: number,
-    readonly net = { outMin: 3, outMean: 2, backMin: 5, backMean: 4 },
+    readonly net: { outMin: number; outMean: number; backMin: number; backMean: number; start?: number; edge?: boolean } = {
+      outMin: 3,
+      outMean: 2,
+      backMin: 5,
+      backMean: 4,
+    },
   ) {
     this.r = rng(seed);
   }
@@ -48,11 +54,14 @@ class World {
   exchangeSync(): Exchange {
     const tSend = this.T;
     const dOut = this.net.outMin + exp(this.r, this.net.outMean);
+    // The edge notes the arrival, then the function takes a while to start.
+    const start = this.net.start ? this.net.start + exp(this.r, 4) : 0;
+    const edgeAt = this.net.edge ? Math.floor(this.utc(tSend + dOut)) : null;
     const hold = 0.2 + this.r() * 2;
     const dBack = this.net.backMin + exp(this.r, this.net.backMean);
-    const t1 = this.utc(tSend + dOut);
-    const t2 = this.utc(tSend + dOut + hold);
-    this.T = tSend + dOut + hold + dBack;
+    const t1 = this.utc(tSend + dOut + start);
+    const t2 = this.utc(tSend + dOut + start + hold);
+    this.T = tSend + dOut + start + hold + dBack;
     return {
       t0: this.coarse(this.perfAtReal(tSend)),
       t3: this.coarse(this.perf()),
@@ -67,6 +76,7 @@ class World {
       },
       timing: 'resource',
       pop: 'chi1',
+      edgeAt,
     };
   }
   deps(): EngineDeps {
@@ -119,6 +129,47 @@ describe('exchangeInterval', () => {
     expect(iv.rtt).toBe(28);
     expect(iv.center - iv.half).toBeCloseTo(base - 18);
     expect(iv.center + iv.half).toBeCloseTo(base + 10);
+  });
+});
+
+describe('edge arrival stamp', () => {
+  const reply = { t1: 1030, t2: 1031, res: 0, err: 0, src: 'platform' as const, ntp: null, region: null };
+  const x: Exchange = { t0: 0, t3: 43, reply, timing: 'resource', pop: null };
+
+  it('replaces the function start as the latest arrival, with its own margin', () => {
+    const plain = exchangeInterval(x, 0);
+    expect(plain.center + plain.half).toBeCloseTo(1030);
+    const edge = exchangeInterval({ ...x, edgeAt: 1010 }, 0);
+    expect(edge.center + edge.half).toBeCloseTo(1014); // 1010 + 1 ms resolution + 3 ms clock error
+    expect(edge.center - edge.half).toBeCloseTo(plain.center - plain.half);
+    expect(edge.rtt).toBeLessThan(plain.rtt);
+  });
+
+  it('is ignored when missing, later than the function, or impossibly early', () => {
+    const plain = exchangeInterval(x, 0);
+    for (const edgeAt of [null, undefined, 1035, 900]) expect(exchangeInterval({ ...x, edgeAt }, 0)).toEqual(plain);
+  });
+
+  it('removes the error caused by a slow function start', () => {
+    const net = { outMin: 12, outMean: 2, backMin: 12, backMean: 2, start: 18 };
+    const mean = { plain: 0, edge: 0 };
+    for (let trial = 0; trial < 500; trial++) {
+      for (const kind of ['plain', 'edge'] as const) {
+        const w = new World(0, 0, 0.1, trial + 1, { ...net, edge: kind === 'edge' });
+        const est = estimateBurst(Array.from({ length: 16 }, () => w.exchangeSync()), 0.1)!;
+        const err = Math.abs(est.base - (w.utc(0) - w.perfAtReal(0)));
+        expect(err).toBeLessThanOrEqual(est.bound + 1e-6);
+        mean[kind] += err / 500;
+      }
+    }
+    expect(mean.plain).toBeGreaterThan(8); // about half of the 18 ms start
+    expect(mean.edge).toBeLessThan(2);
+  });
+
+  it('is read from the header only in the expected form', () => {
+    expect(parseEdgeTime('cle1::cle1::jxtn7-1797383384425-66447ddc4775')).toBe(1797383384425);
+    expect(parseEdgeTime('cle1::sxdfr-1797383374556-6489be3efda9')).toBe(1797383374556);
+    for (const id of [null, '', 'cle1::abc', 'cle1::abc-123-def', 'something else']) expect(parseEdgeTime(id)).toBeNull();
   });
 });
 

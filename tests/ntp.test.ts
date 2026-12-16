@@ -143,12 +143,16 @@ describe('NTP client against a local server', () => {
     expect(Math.abs(result!.offset + 12)).toBeLessThanOrEqual(result!.bound);
 
     // A provable 12 ms error is corrected; a consistent clock is left alone.
-    const c = toCorrection(result, result!.measuredAtMono);
+    const c = toCorrection(result, result!.measuredAtMono, true);
     expect(c.src).toBe('ntp');
     expect(c.offset).toBeCloseTo(result!.offset);
-    const ok = toCorrection({ ...result!, offset: 0.3, bound: 1.2 }, 0);
-    expect(ok.src).toBe('platform');
-    expect(ok.offset).toBe(0);
+    const small = { ...result!, offset: 0.3, bound: 1.2 };
+    const ok = toCorrection(small, 0, true);
+    expect(ok).toMatchObject({ src: 'platform', offset: 0, err: 1 });
+
+    // A computer that isn't known to keep good time always follows NTP, and never claims to be exact.
+    expect(toCorrection(small, 0, false)).toMatchObject({ src: 'ntp', offset: 0.3, err: 1.2 });
+    expect(toCorrection(null, 0, false)).toMatchObject({ src: 'platform', offset: 0, err: 50 });
   });
 
   it('rejects kiss-o-death and times out cleanly on silence', async () => {

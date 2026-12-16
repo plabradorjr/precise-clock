@@ -9,6 +9,9 @@
  * A burst of exchanges is fused with Marzullo's algorithm; the midpoint of the
  * agreed region is the estimate, its half-width the guaranteed precision.
  *
+ * On Vercel the data center also reports when the request reached it. That is ~20 ms
+ * before the function starts, so it bounds `base` much more tightly than t1.
+ *
  * Between syncs the estimate is extrapolated on the monotonic clock, with an
  * optional drift (frequency) correction fitted over recent syncs. Sleep/wake and
  * device clock steps are detected by comparing Date.now() with performance.now().
@@ -52,6 +55,8 @@ export interface Exchange {
   timing: 'resource' | 'fetch';
   /** Edge PoP that served the request, if known. */
   pop: string | null;
+  /** When the request reached the edge, by the edge's clock (UTC, whole ms), if reported. */
+  edgeAt?: number | null;
 }
 
 export interface ExchangeInterval {
@@ -61,17 +66,33 @@ export interface ExchangeInterval {
   mid: number;
 }
 
+/**
+ * The edge stamp is cut to whole ms. It comes from one of many machines whose clocks differ a
+ * little: over 400 requests answered by 81 of them, the worst ran about 2 ms behind.
+ */
+const EDGE_RES_MS = 1;
+const EDGE_CLOCK_ERR_MS = 3;
+
 /** Causal interval for `base` from one exchange, widened by timestamp resolutions and server error. */
 export function exchangeInterval(x: Exchange, clientRes: number): ExchangeInterval {
-  const { t0, t3, reply } = x;
-  const hold = Math.max(0, reply.t2 - reply.t1);
-  const rtt = Math.max(0, t3 - t0 - hold);
-  const upper = reply.t1 - t0;
-  const lower = reply.t2 - t3;
+  const { t0, t3, reply, edgeAt } = x;
+  const slack = reply.res + reply.err;
+  const lower = reply.t2 - slack - t3 - clientRes;
+  // The request had arrived by t1 at the latest; the edge stamp usually proves it was earlier.
+  let arrival = reply.t1;
+  let upper = arrival + slack - t0 + clientRes;
+  if (edgeAt != null) {
+    const viaEdge = edgeAt + EDGE_RES_MS + EDGE_CLOCK_ERR_MS - t0 + clientRes;
+    // A stamp that contradicts causality is wrong; ignore it.
+    if (viaEdge < upper && viaEdge > lower) {
+      arrival = Math.min(arrival, edgeAt + EDGE_RES_MS / 2);
+      upper = viaEdge;
+    }
+  }
   return {
     center: (upper + lower) / 2,
-    half: Math.max(0, (upper - lower) / 2) + clientRes + reply.res + reply.err,
-    rtt,
+    half: Math.max(0, (upper - lower) / 2),
+    rtt: Math.max(0, t3 - t0 - Math.max(0, reply.t2 - arrival)),
     mid: (t0 + t3) / 2,
   };
 }

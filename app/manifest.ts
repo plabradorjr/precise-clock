@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Time',
+    name: SITE_NAME,
     short_name: 'Time',
-    description: 'A minimal clock synchronised to UTC with millisecond precision.',
+    description: SITE_DESCRIPTION,
     start_url: '/',
     display: 'fullscreen',
     display_override: ['fullscreen', 'standalone'],

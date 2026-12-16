@@ -414,10 +414,22 @@ button {
 
 /* ---------- Settings ---------- */
 
-.gear {
+.corner {
   position: absolute;
   top: max(env(safe-area-inset-top), 8px);
   right: max(env(safe-area-inset-right), 8px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Where the date runs under this corner, the buttons sit side by side to stay clear of it. */
+@media (max-aspect-ratio: 5/6), (max-height: 480px) and (orientation: landscape) {
+  .corner {
+    flex-direction: row-reverse;
+  }
+}
+
+.corner-button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -425,11 +437,11 @@ button {
   color: var(--muted);
 }
 
-.gear:hover {
+.corner-button:hover {
   color: var(--fg);
 }
 
-.gear svg {
+.corner-button svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -563,6 +575,113 @@ label.row {
   margin: 10px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* ---------- About ---------- */
+
+.about {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.about p,
+.about ol {
+  margin: 0 0 10px;
+}
+
+.about ol {
+  padding-left: 1.4em;
+}
+
+.about li {
+  margin-bottom: 8px;
+}
+
+.about h2,
+.about h3 {
+  margin: 22px 0 6px;
+}
+
+.about a,
+.about-page a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+.about-lead {
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.about-live {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--field);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The page itself doesn't scroll (see body), so this does. */
+.about-page {
+  height: 100dvh;
+  overflow-y: auto;
+  padding: max(env(safe-area-inset-top), 24px) max(env(safe-area-inset-right), 20px)
+    max(env(safe-area-inset-bottom), 48px) max(env(safe-area-inset-left), 20px);
+}
+
+.about-page article {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.about-page h1 {
+  margin: 28px 0 14px;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.15;
+}
+
+.about-page .about {
+  font-size: 17px;
+}
+
+.about-page .about h2 {
+  margin-top: 34px;
+  font-size: 21px;
+}
+
+/* ---------- Corner link ---------- */
+
+.source {
+  position: absolute;
+  right: max(env(safe-area-inset-right), 10px);
+  bottom: max(env(safe-area-inset-bottom), 5px);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.source:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+/* Below this the stats reach the corner, so the link gets a line of its own under them. */
+@media (max-width: 920px) {
+  .app {
+    padding-bottom: calc(max(env(safe-area-inset-bottom), 5px) + 20px);
+  }
+}
+
+/* For screen readers and search engines: what the page is, which sighted visitors can see. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- Zone sheet ---------- */
