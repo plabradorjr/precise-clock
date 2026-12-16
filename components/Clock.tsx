@@ -175,13 +175,18 @@ function canFullscreen(): boolean {
   return Boolean(root.requestFullscreen ?? root.webkitRequestFullscreen);
 }
 
+type FullscreenDocument = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+
+function isFullscreen(): boolean {
+  return Boolean(document.fullscreenElement ?? (document as FullscreenDocument).webkitFullscreenElement);
+}
+
 function toggleFullscreen(): void {
-  const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
   const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
   try {
-    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+    if (isFullscreen()) {
       if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
-      else doc.webkitExitFullscreen?.();
+      else (document as FullscreenDocument).webkitExitFullscreen?.();
     } else if (root.requestFullscreen) {
       void root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     } else {
@@ -199,6 +204,7 @@ export default function Clock() {
   const [localeHour12, setLocaleHour12] = useState(false);
   const [wakeSupported, setWakeSupported] = useState(false);
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -234,12 +240,20 @@ export default function Clock() {
     setLocaleHour12(prefers12Hour());
     setWakeSupported('wakeLock' in navigator);
     setFullscreenSupported(canFullscreen());
+    const onFullscreen = () => setFullscreen(isFullscreen());
+    onFullscreen();
+    document.addEventListener('fullscreenchange', onFullscreen);
+    document.addEventListener('webkitfullscreenchange', onFullscreen);
     setLoaded(true);
     const onStorage = (e: StorageEvent) => {
       if (e.key === PREFS_KEY) setPrefs(loadPrefs());
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      document.removeEventListener('webkitfullscreenchange', onFullscreen);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -413,6 +427,9 @@ export default function Clock() {
     window.addEventListener('online', onOnline);
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onResize);
+    // The room for the date also changes in full screen, where the exit button takes some.
+    const dateSize = new ResizeObserver(onResize);
+    dateSize.observe(headerRef.current!);
     const unsubscribe = engine.subscribe(() => refreshRef.current());
     engine.start();
     raf = requestAnimationFrame(frame);
@@ -427,6 +444,7 @@ export default function Clock() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
+      dateSize.disconnect();
     };
   }, []);
 
@@ -468,7 +486,7 @@ export default function Clock() {
   const changePrefs = (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch }));
 
   return (
-    <main ref={mainRef} className="app">
+    <main ref={mainRef} className={fullscreen ? 'app fullscreen' : 'app'}>
       <header className="header">
         <div ref={headerRef} className="date" role="img" aria-label="Date">
           <span ref={weekdayRef} className="glass" />
@@ -512,6 +530,21 @@ export default function Clock() {
           </span>
         ))}
       </button>
+
+      {fullscreen && (
+        <button
+          type="button"
+          className="corner-button exit-fullscreen"
+          onClick={toggleFullscreen}
+          aria-label="Exit full screen"
+          title="Exit full screen (Esc)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="12" cy="12" r="11" />
+            <path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" />
+          </svg>
+        </button>
+      )}
 
       <nav className="corner" aria-label="Settings and information">
         <button

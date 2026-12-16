@@ -109,6 +109,13 @@ button {
   }
 }
 
+/* The same on the left for the exit button, except sideways, where the dial is on that side. */
+@media (max-aspect-ratio: 5/6) {
+  .fullscreen .header {
+    padding-left: max(0px, 44px - (100% - var(--lcd-width)) / 2);
+  }
+}
+
 .dial {
   flex: 1 1 auto;
   min-height: 0;
@@ -467,6 +474,13 @@ button {
   color: var(--muted);
 }
 
+/* Opposite the other buttons, and only there in full screen. */
+.exit-fullscreen {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 8px);
+  left: max(env(safe-area-inset-left), 8px);
+}
+
 .corner-button:hover {
   color: var(--fg);
 }
@@ -479,6 +493,31 @@ button {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* A red X in a round button, filled in under the pointer. */
+.exit-fullscreen,
+.exit-fullscreen:hover {
+  color: var(--bad);
+}
+
+.exit-fullscreen svg {
+  width: 28px;
+  height: 28px;
+}
+
+.exit-fullscreen circle {
+  fill: rgb(255 91 79 / 0.14);
+}
+
+@media (hover: hover) {
+  .exit-fullscreen:hover circle {
+    fill: var(--bad);
+  }
+
+  .exit-fullscreen:hover path {
+    stroke: #fff;
+  }
 }
 
 /* A side panel with a light, unblurred backdrop: the clock stays visible, and blurring it
