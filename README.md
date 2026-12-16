@@ -1,6 +1,6 @@
 # Time: a precise, minimal clock
 
-Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the full date on top, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
+Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering and the current phase of the Moon on top, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
@@ -27,6 +27,12 @@ The hands only move when the screen is redrawn, so between frames they show a sl
 - **Hand accuracy**: the furthest the hands were from true time in the last 10 s. It is the clock's ± plus the longest time one frame stayed on screen. On a steady 60 Hz screen that is about 17 ms, or 0.1° of the second hand; at 120 Hz it is about half that.
 - **Frame rate**: frames drawn in the last second, next to the estimated refresh rate of the screen. Some browsers and power-saving modes cap pages below the real refresh rate, and the cap is what shows here.
 - **Missed frames**: refreshes in the last 10 s that passed without a new frame. Each one leaves the hands in place for one more refresh.
+
+## The Moon
+
+The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Algorithms*, ch. 48) and is good to about an hour. *New Moon*, *First Quarter*, *Full Moon* and *Last Quarter* are shown for about half a day either side of the exact moment. The picture is drawn as seen from the northern hemisphere, north up.
+
+`public/moon.webp` holds the brightness and relief of the near side, so craters are shaded for the current direction of the Sun. It is built by `scripts/build-moon.mjs` from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) by NASA's Scientific Visualization Studio.
 
 ## How the time is obtained
 
@@ -60,7 +66,7 @@ npx vercel --prod        # or push to GitHub and import the repo in Vercel
 
 ```bash
 npm run dev        # http://localhost:3000
-npm test           # 43 unit tests: interval fusion, sync engine (simulated network, drift, sleep), NTP client, frame stats, zones
+npm test           # 49 unit tests: interval fusion, sync engine (simulated network, drift, sleep), NTP client, frame stats, moon, zones
 npm run typecheck
 npm run build
 ```
@@ -72,11 +78,14 @@ components/Clock.tsx      render loop, date, stats strip, preferences, wake lock
 components/AnalogFace.tsx the dial
 components/Settings.tsx   settings panel with sync and accuracy stats
 components/DigitalFace.tsx the orange LCD
+components/Moon.tsx       the Moon and the name of its phase
 components/ZonePicker.tsx zone search
 lib/time-sync.ts          sync engine (framework-free)
 lib/interval.ts           Marzullo interval fusion
 lib/browser.ts            HTTP exchange with Resource Timing
 lib/segments.ts           seven-segment digit shapes
+lib/glass.ts              glass lettering of the date
+lib/moon.ts               phase of the Moon and its shading
 lib/frame-stats.ts        frame rate, missed frames, hand accuracy
 lib/server/               high-resolution clock, SNTP client, NTP state
 lib/tz.ts, format.ts, prefs.ts

@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AnalogFace from './AnalogFace';
 import DigitalFace from './DigitalFace';
+import Moon from './Moon';
 import Settings from './Settings';
 import ZonePicker from './ZonePicker';
 import { createExchange, measureTimerResolution } from '@/lib/browser';
 import { formatAgo, formatBound, formatClock, formatDuration, formatSigned, prefers12Hour } from '@/lib/format';
 import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } from '@/lib/frame-stats';
 import { DEFAULT_PREFS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
+import { GlassText } from '@/lib/glass';
 import { digitPath } from '@/lib/segments';
 import { DEFAULT_CONFIG, TimeSyncEngine, type Snapshot } from '@/lib/time-sync';
 import { cityName, formatUtcOffset, systemTimeZone, zoneAbbreviation, zoneOffsetMs } from '@/lib/tz';
@@ -19,14 +21,18 @@ const ORBIT = [
   [0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
 ] as const;
 
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function formatDate(tz: string, utc: number): string {
+/** "Tue" and "Dec 15, 2026" in the reader's language. */
+const dateFormats = new Map<string, [Intl.DateTimeFormat, Intl.DateTimeFormat]>();
+function formatDate(tz: string, utc: number): [weekday: string, date: string] {
   let f = dateFormats.get(tz);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: tz });
+    f = [
+      new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: tz }),
+      new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz }),
+    ];
     dateFormats.set(tz, f);
   }
-  return f.format(utc);
+  return [f[0].format(utc), f[1].format(utc)];
 }
 
 function zoneLabel(tz: string, utc: number, offset: number): string {
@@ -205,6 +211,8 @@ export default function Clock() {
   const minuteRef = useRef<SVGGElement>(null);
   const secondRef = useRef<SVGGElement>(null);
   const lcdRef = useRef<SVGSVGElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const weekdayRef = useRef<HTMLSpanElement>(null);
   const dateRef = useRef<HTMLSpanElement>(null);
   const zoneRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
@@ -269,12 +277,22 @@ export default function Clock() {
     const digits = lcdRef.current?.querySelectorAll('.lit') ?? [];
     let shown = '';
     let shownMode = '';
+    const glass = {
+      weekday: new GlassText(weekdayRef.current!, { weight: 400, outline: 0.052 }),
+      date: new GlassText(dateRef.current!, { weight: 500, outline: 0.06 }),
+    };
     let offset = 0;
     let live = false;
 
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
-      setText(dateRef.current, formatDate(zone, utc));
+      const [weekday, date] = formatDate(zone, utc);
+      // The stylesheet sizes the header from this, so it has to be set before drawing.
+      const dateEm = (glass.weekday.widthOf(weekday) + glass.date.widthOf(date)).toFixed(3);
+      mainRef.current?.style.setProperty('--date-em', dateEm);
+      glass.weekday.draw(weekday);
+      glass.date.draw(date);
+      headerRef.current?.setAttribute('aria-label', `${weekday}, ${date}`);
       setText(zoneRef.current, zoneLabel(zone, utc, offset));
 
       const s = engine.snapshot(perf);
@@ -355,6 +373,10 @@ export default function Clock() {
       lastMin = NaN;
     };
 
+    const onResize = () => {
+      for (const text of Object.values(glass)) text.invalidate();
+      refreshRef.current();
+    };
     const onVisibility = () => {
       frames.reset();
       if (document.visibilityState === 'visible') {
@@ -385,6 +407,7 @@ export default function Clock() {
     window.addEventListener('pageshow', onPageShow);
     window.addEventListener('online', onOnline);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
     const unsubscribe = engine.subscribe(() => refreshRef.current());
     engine.start();
     raf = requestAnimationFrame(frame);
@@ -398,6 +421,7 @@ export default function Clock() {
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -440,8 +464,12 @@ export default function Clock() {
 
   return (
     <main ref={mainRef} className="app">
-      <header className="date">
-        <span ref={dateRef}>&nbsp;</span>
+      <header className="header">
+        <div ref={headerRef} className="date" role="img" aria-label="Date">
+          <span ref={weekdayRef} className="glass weekday" />
+          <span ref={dateRef} className="glass" />
+        </div>
+        <Moon now={now} />
       </header>
 
       <div className="dial" onDoubleClick={toggleFullscreen}>

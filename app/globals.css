@@ -1,32 +1,16 @@
 :root {
-  --bg: #f2f1ed;
-  --fg: #151515;
-  --muted: rgb(21 21 21 / 0.52);
-  --faint: rgb(21 21 21 / 0.16);
-  --tick: rgb(21 21 21 / 0.3);
-  --accent: #d9481a;
-  --sheet: #fbfaf8;
-  --field: rgb(21 21 21 / 0.06);
-  --ok: #2c9a57;
-  --warn: #cf8a12;
-  --bad: #c8372d;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000;
-    --fg: #ececec;
-    --muted: rgb(236 236 236 / 0.5);
-    --faint: rgb(236 236 236 / 0.16);
-    --tick: rgb(236 236 236 / 0.3);
-    --accent: #ff5d24;
-    --sheet: #141414;
-    --field: rgb(255 255 255 / 0.08);
-    --ok: #39c873;
-    --warn: #f2a93b;
-    --bad: #ff5b4f;
-  }
+  --bg: #000;
+  --fg: #ececec;
+  --muted: rgb(236 236 236 / 0.6);
+  --faint: rgb(236 236 236 / 0.16);
+  --tick: rgb(236 236 236 / 0.3);
+  --accent: #ff5d24;
+  --sheet: #141414;
+  --field: rgb(255 255 255 / 0.08);
+  --ok: #39c873;
+  --warn: #f2a93b;
+  --bad: #ff5b4f;
+  color-scheme: dark;
 }
 
 *,
@@ -73,6 +57,7 @@ button {
 /* ---------- Layout ---------- */
 
 .app {
+  --lcd-width: min(100%, 62dvh, 900px);
   position: fixed;
   inset: 0;
   display: flex;
@@ -83,18 +68,75 @@ button {
   transition: transform 6s ease-in-out;
 }
 
-/* As tall as the gear button, so the two line up. */
-.date {
+/* ---------- Header: date and moon ---------- */
+
+/*
+ * Exactly as wide as the digital clock: the date starts at its left edge and the moon ends at
+ * its right edge. --date-em is the width of the date in font sizes, set by Clock.tsx; the 2
+ * is the space between the words (0.3), before the moon (0.35), and the moon itself (1.35).
+ */
+.header {
+  --date-size: calc(100cqw / (var(--date-em, 8.5) + 2));
   flex: none;
-  min-height: 40px;
+  align-self: center;
+  container-type: inline-size;
+  width: var(--lcd-width);
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 48px;
-  font-size: clamp(20px, 1.3vw + 14px, 40px);
+  justify-content: space-between;
+  padding: 4px 0 20px;
+}
+
+/* Tall screens: the digital clock reaches under the gear, so the header starts below it. */
+@media (max-aspect-ratio: 5/6) {
+  .header {
+    margin-top: 40px;
+  }
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: var(--date-size);
+}
+
+.glass {
+  display: block;
+  flex: none;
+}
+
+.glass canvas {
+  display: block;
+  max-width: none;
+}
+
+.moon {
+  position: relative;
+  flex: none;
+}
+
+.moon canvas {
+  display: block;
+  width: calc(var(--date-size) * 1.35);
+  height: calc(var(--date-size) * 1.35);
+  border-radius: 50%;
+  box-shadow: 0 0 calc(var(--date-size) * 0.35) rgb(255 250 235 / 0.28);
+}
+
+/* Same size as the stats at the bottom. Wider than the moon, so it lines up on the right. */
+.moon p {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  margin: 0;
+  font-size: 12px;
   line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
+  white-space: nowrap;
+}
+
+.moon-lit {
+  color: var(--muted);
 }
 
 .dial {
@@ -103,7 +145,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(12px, 4.5vmin, 56px) 7vw;
+  padding: clamp(10px, 2.4vmin, 34px) 7vw;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -136,6 +178,12 @@ button {
   stroke-width: 1.5;
 }
 
+.numerals {
+  font-family: 'Trajan Pro', 'Times New Roman', Times, 'Liberation Serif', serif;
+  font-size: 15.6px;
+  fill: var(--fg);
+}
+
 .hand {
   fill: none;
   stroke-linecap: round;
@@ -152,13 +200,7 @@ button {
 }
 
 .hand.second {
-  stroke: var(--accent);
-  stroke-width: 0.9;
-}
-
-.hand.tail {
-  stroke: var(--accent);
-  stroke-width: 2.4;
+  fill: var(--accent);
 }
 
 .cap {
@@ -188,7 +230,7 @@ button {
 
 /* Black resin case around an amber LCD, like an old digital watch. */
 .lcd {
-  width: min(100%, 62dvh, 900px);
+  width: var(--lcd-width);
   padding: clamp(5px, 1.1dvh, 12px);
   border-radius: clamp(12px, 2.6dvh, 26px);
   background: linear-gradient(#34312e, #171513);
@@ -276,15 +318,45 @@ button {
   }
 }
 
-/* Short, wide screens: the corner beside the round dial is free, so don't take height from it. */
+/* Short, wide screens: the dial fills the left, everything else goes to its right. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .date {
-    position: absolute;
-    top: max(env(safe-area-inset-top), 10px);
-    left: max(env(safe-area-inset-left), 16px);
-    max-width: 30vw;
-    padding: 0;
-    text-align: left;
+  .app {
+    --lcd-width: min(96%, 112dvh);
+    display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 2vw;
+  }
+
+  .dial {
+    grid-area: 1 / 1 / 4 / 2;
+    padding: 4px;
+  }
+
+  .header,
+  .readout,
+  .stats {
+    grid-column: 2;
+  }
+
+  /* Below the gear here too. */
+  .header {
+    justify-self: center;
+    margin-top: 40px;
+  }
+
+  .readout {
+    justify-content: center;
+  }
+
+  .stats {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    margin-top: 0;
+  }
+
+  .stat {
+    width: 33.33%;
   }
 }
 

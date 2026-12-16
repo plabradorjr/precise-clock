@@ -7,7 +7,21 @@ interface Props {
   secondRef: Ref<SVGGElement>;
 }
 
-const TICKS = Array.from({ length: 60 }, (_, i) => i);
+/** Numerals replace the ticks at 12, 3, 6 and 9, and the ones XII and VI would touch. */
+const UNDER_NUMERALS = [59, 0, 1, 15, 29, 30, 31, 45];
+const TICKS = Array.from({ length: 60 }, (_, i) => i).filter((i) => !UNDER_NUMERALS.includes(i));
+
+/** Upright, with their outer edges level with the ends of the ticks. `y` is the baseline. */
+const NUMERALS = [
+  { text: 'XII', x: 0, y: -84.7, anchor: 'middle' },
+  { text: 'III', x: 95, y: 5.2, anchor: 'end' },
+  { text: 'VI', x: 0, y: 95, anchor: 'middle' },
+  { text: 'IX', x: -95, y: 5.2, anchor: 'start' },
+] as const;
+
+/** Second hand: a fine needle with a sharp tip and a leaf-shaped tail. */
+const SECOND_HAND =
+  'M0 -90C0.3 -87 0.38 -84 0.38 -80C0.42 -50 0.5 -20 0.5 9C0.6 12 2.1 14 2.1 17C2.1 19.5 0.8 20.5 0 23C-0.8 20.5 -2.1 19.5 -2.1 17C-2.1 14 -0.6 12 -0.5 9C-0.5 -20 -0.42 -50 -0.38 -80C-0.38 -84 -0.3 -87 0 -90Z';
 
 /**
  * Static dial. Hands are rotated imperatively every frame by the parent; ticks
@@ -32,6 +46,13 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef }: Pr
           );
         })}
       </g>
+      <g className="numerals">
+        {NUMERALS.map((n) => (
+          <text key={n.text} x={n.x} y={n.y} textAnchor={n.anchor}>
+            {n.text}
+          </text>
+        ))}
+      </g>
       <g className="hands">
         <g ref={hourRef}>
           <line className="hand hour" x1="0" y1="8" x2="0" y2="-50" />
@@ -41,8 +62,7 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef }: Pr
         </g>
         <circle className="cap" r="4" />
         <g ref={secondRef}>
-          <line className="hand second" x1="0" y1="18" x2="0" y2="-88" />
-          <line className="hand tail" x1="0" y1="18" x2="0" y2="7" />
+          <path className="hand second" d={SECOND_HAND} />
         </g>
         <circle className="cap accent" r="2.5" />
         <circle className="pin" r="0.9" />
