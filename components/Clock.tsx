@@ -494,22 +494,22 @@ export default function Clock() {
         </div>
       </header>
 
+      <button
+        type="button"
+        className="zone"
+        onClick={() => setPickerOpen(true)}
+        aria-haspopup="dialog"
+        title="Change time zone (T)"
+      >
+        <span ref={zoneRef}>&nbsp;</span>
+      </button>
+
       <div className="dial" onDoubleClick={toggleFullscreen}>
         <AnalogFace svgRef={svgRef} hourRef={hourRef} minuteRef={minuteRef} secondRef={secondRef} now={now} />
       </div>
 
       <section className="readout" aria-label="Digital time">
         <DigitalFace svgRef={lcdRef} />
-
-        <button
-          type="button"
-          className="zone"
-          onClick={() => setPickerOpen(true)}
-          aria-haspopup="dialog"
-          title="Change time zone (T)"
-        >
-          <span ref={zoneRef}>&nbsp;</span>
-        </button>
       </section>
 
       <button
