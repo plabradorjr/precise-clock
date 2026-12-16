@@ -22,7 +22,8 @@ export default function About({ heading: H, live }: Props) {
   return (
     <div className="about">
       <p className="about-lead">
-        Most clocks ask you to trust them. This one shows how far off it could be, and how we tested it.
+        Most clocks ask you to trust them. This one shows how far off it could be, and it was the most accurate of the
+        four online clocks in <a href="#how-it-compares">our small test</a>.
       </p>
       <p>
         An ordinary clock shows whatever your device thinks the time is. Every minute, this one asks a time server, works
@@ -66,7 +67,8 @@ export default function About({ heading: H, live }: Props) {
         </li>
       </ol>
 
-      <H>How it compares</H>
+      <H id="how-it-compares">How it compares</H>
+      <p>This was the most accurate of the four online clocks we tested, in a small test near Chicago.</p>
       <table>
         <thead>
           <tr>
@@ -86,7 +88,7 @@ export default function About({ heading: H, live }: Props) {
         </tbody>
       </table>
       <p>
-        That was one evening on one computer near Chicago, with two readings for time.gov and four for time.is, which
+        That was one evening on one computer, with two readings for time.gov and four for time.is, which
         was as close as this clock in one of them. Every clock that shows a limit stayed within it. Somewhere else, one
         with a server closer to you may do better than this one.
       </p>
