@@ -77,22 +77,12 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now 
       <svg ref={svgRef} className="face" viewBox={VIEW_BOX} role="img" aria-label="Analog clock">
         <defs>
           {/* Slanted, so the two edges of a hand catch the light at different places. */}
-          <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="6" y2="-26" spreadMethod="reflect">
-            <stop offset="0" stopColor="#15181c" />
-            <stop offset="0.3" stopColor="#3b424a" />
-            <stop offset="0.46" stopColor="#7d8791" />
-            <stop offset="0.54" stopColor="#f2f6fa" />
-            <stop offset="0.62" stopColor="#6a737d" />
-            <stop offset="0.8" stopColor="#2a2f35" />
-            <stop offset="1" stopColor="#4c545d" />
-          </linearGradient>
-          {/* Nearly one red, with a soft shine every now and then. */}
-          <linearGradient id="red-metal" gradientUnits="userSpaceOnUse" x1="-5" y1="4" x2="5" y2="-42" spreadMethod="reflect">
-            <stop offset="0" stopColor="#e23c12" />
-            <stop offset="0.35" stopColor="#f24a1c" />
-            <stop offset="0.5" stopColor="#ff8660" />
-            <stop offset="0.65" stopColor="#f24a1c" />
-            <stop offset="1" stopColor="#e23c12" />
+          <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="-8" y1="0" x2="6" y2="-32" spreadMethod="reflect">
+            <stop offset="0" stopColor="#262b30" />
+            <stop offset="0.35" stopColor="#3a4047" />
+            <stop offset="0.54" stopColor="#7b838b" />
+            <stop offset="0.73" stopColor="#3a4047" />
+            <stop offset="1" stopColor="#2c3137" />
           </linearGradient>
         </defs>
         <g className="hands">

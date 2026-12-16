@@ -224,7 +224,7 @@ button {
 }
 
 .hand-second {
-  fill: url('#red-metal');
+  fill: var(--accent);
   stroke: rgb(0 0 0 / 0.45);
   stroke-width: 1;
   paint-order: stroke;
@@ -235,7 +235,7 @@ button {
 }
 
 .cap.accent {
-  fill: url('#red-metal');
+  fill: var(--accent);
 }
 
 .pin {
