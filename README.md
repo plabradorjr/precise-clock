@@ -54,7 +54,7 @@ Tested on December 15, 2026 from a home connection near Chicago, 25 to 30 ms fro
 | Clock | Off by | Limit it claimed |
 | --- | --- | --- |
 | This clock | 1 to 5 ms | ±16 to 19 ms |
-| time.is (one reading) | about 16 ms | ±53 ms |
+| time.is (two readings) | 3 to 16 ms | ±37 to 53 ms |
 | clock.zone | about 28 ms | ±86 to 180 ms |
 
 Results elsewhere will differ, mostly with distance from each site's server. [docs/accuracy.md](docs/accuracy.md) has the method, every result and what they don't cover.

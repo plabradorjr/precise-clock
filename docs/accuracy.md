@@ -84,15 +84,22 @@ Same Mac, same evening, each set against the reference read within two minutes.
 | Clock | Off by | Limit it claimed | What was read |
 | --- | --- | --- | --- |
 | This clock | 1 to 5 ms | ±16 to 19 ms | 20 syncs, and the digits over 3 page loads |
-| [time.is](https://time.is) | about 16 ms | ±53 ms | Its own "difference from Time.is", once, by a person |
+| [time.is](https://time.is) | 3 to 16 ms | ±37 to 53 ms | Its own "difference from Time.is", twice, by a person |
 | [clock.zone](https://clock.zone) | 27 to 29 ms behind | ±86 to 180 ms | The digits over 3 page loads |
-| [time.gov](https://www.time.gov) | Not tested | | |
+| [time.gov](https://www.time.gov) | No result yet | | |
 
 Notes:
 
-- **time.is** forbids use by scripts, so there is one reading, taken by hand: it said the Mac was 18 ms off, when the reference said 1.6 to 1.9 ms. This clock, before the arrival stamp went live, said 8 ms at that moment; with it, 2.3 ms.
+- **time.is** forbids use by scripts, so its two readings were taken by hand, with this clock open beside it:
+
+  | Time | Reference said the Mac was | time.is said | This clock said |
+  | --- | --- | --- | --- |
+  | 7:38 pm | 1.6 to 1.9 ms slow | 18 ms slow (±53) | 8 ms slow (±22), before the arrival stamp went live |
+  | 8:14 pm | 0.7 to 1.0 ms slow | 2 ms fast (±37) | 1 ms fast (±17) |
+
+  The second time the two sites were equally close, given that the reference is only good to about 2 ms. Two readings are too few to say how time.is usually does.
 - **clock.zone** was read exactly the way this clock's digits were. They show hundredths of a second, which by itself puts them 5 ms behind on average. Its "Your clock offset: −360 s" is not an error: it matches Chicago's time zone in minutes.
-- **time.gov** [doesn't permit](https://www.nist.gov/pml/time-and-frequency-division/about-timegov) other software to use the site.
+- **time.gov** [doesn't permit](https://www.nist.gov/pml/time-and-frequency-division/about-timegov) other software to use the site. Seen side by side at 8:14 pm it showed the same second as this clock, which says nothing about milliseconds.
 - All three stayed within the limits they claim. Closer servers win, so the order could differ elsewhere.
 
 ## Check it yourself

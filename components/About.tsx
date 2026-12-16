@@ -12,7 +12,7 @@ interface Props {
 /** Measured on December 15, 2026; docs/accuracy.md has the readings behind each row. */
 const COMPARISON = [
   { clock: 'This clock', off: '1 to 5 ms', limit: '±16 to 19 ms' },
-  { clock: 'time.is', off: 'about 16 ms', limit: '±53 ms' },
+  { clock: 'time.is', off: '3 to 16 ms', limit: '±37 to 53 ms' },
   { clock: 'clock.zone', off: 'about 28 ms', limit: '±86 to 180 ms' },
 ];
 
@@ -85,9 +85,10 @@ export default function About({ heading: H, live }: Props) {
         </tbody>
       </table>
       <p>
-        That was one evening on one computer near Chicago, with a single reading for time.is. All three stayed within
-        the limits they claim. Somewhere else, a clock with a server closer to you may do better than this one. We
-        haven’t tested time.gov, the official US time site: it doesn’t allow other software to use it.
+        That was one evening on one computer near Chicago, with only two readings for time.is. In one of them it was as
+        close as this clock; in the other it wasn’t. All three stayed within the limits they claim. Somewhere else, a
+        clock with a server closer to you may do better than this one. We have no result yet for time.gov, the official
+        US time site, which doesn’t allow other software to use it.
       </p>
 
       <H>How we measured the accuracy</H>
