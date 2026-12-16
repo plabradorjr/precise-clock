@@ -83,24 +83,31 @@ Same Mac, same evening, each set against the reference read within two minutes.
 
 | Clock | Off by | Limit it claimed | What was read |
 | --- | --- | --- | --- |
-| This clock | 1 to 5 ms | ±16 to 19 ms | 20 syncs, and the digits over 3 page loads |
-| [time.is](https://time.is) | 3 to 16 ms | ±37 to 53 ms | Its own "difference from Time.is", twice, by a person |
-| [clock.zone](https://clock.zone) | 27 to 29 ms behind | ±86 to 180 ms | The digits over 3 page loads |
-| [time.gov](https://www.time.gov) | No result yet | | |
+| This clock | 1 to 5 ms | ±14 to 19 ms | 20 syncs, the digits over 3 page loads, and the 3 rounds below |
+| [time.gov](https://www.time.gov) | 17 to 25 ms | Doesn't show one | Its own "Your clock is off by", twice, by a person |
+| [time.is](https://time.is) | 3 to 31 ms | ±32 to 53 ms | Its own "difference from Time.is", 4 times, by a person |
+| [clock.zone](https://clock.zone) | 27 to 29 ms | ±86 to 180 ms | The digits over 3 page loads |
 
-Notes:
+### Side by side
 
-- **time.is** forbids use by scripts, so its two readings were taken by hand, with this clock open beside it:
+[time.gov](https://www.nist.gov/pml/time-and-frequency-division/about-timegov) and [time.is](https://time.is/robots.txt) don't permit use by other software, so a person opened them next to this clock and took screenshots. Each figure is how far the site said the Mac's clock was off: minus is slow, plus is fast.
 
-  | Time | Reference said the Mac was | time.is said | This clock said |
-  | --- | --- | --- | --- |
-  | 7:38 pm | 1.6 to 1.9 ms slow | 18 ms slow (±53) | 8 ms slow (±22), before the arrival stamp went live |
-  | 8:14 pm | 0.7 to 1.0 ms slow | 2 ms fast (±37) | 1 ms fast (±17) |
+| Time | Reference | This clock | time.gov | time.is |
+| --- | --- | --- | --- | --- |
+| 7:38 pm | −1.6 to −1.9 ms | −8 ms (±22) * | not read | −18 ms (±53) |
+| 8:14 pm | −0.7 to −1.0 ms | +1 ms (±17) | not read | +2 ms (±37) |
+| 8:19 pm | −2.1 to −3.5 ms | −2 ms (±15) | +22 ms | +28 ms (±51) |
+| 8:20 pm | −2.1 to −3.5 ms | −1 ms (±14) | +20 ms | +10 ms (±32) |
 
-  The second time the two sites were equally close, given that the reference is only good to about 2 ms. Two readings are too few to say how time.is usually does.
-- **clock.zone** was read exactly the way this clock's digits were. They show hundredths of a second, which by itself puts them 5 ms behind on average. Its "Your clock offset: −360 s" is not an error: it matches Chicago's time zone in minutes.
-- **time.gov** [doesn't permit](https://www.nist.gov/pml/time-and-frequency-division/about-timegov) other software to use the site. Seen side by side at 8:14 pm it showed the same second as this clock, which says nothing about milliseconds.
-- All three stayed within the limits they claim. Closer servers win, so the order could differ elsewhere.
+\* Before the arrival stamp went live, so not counted in the 1 to 5 ms above.
+
+### Notes
+
+- **time.gov** doesn't say whether plus means fast or slow, so its range covers both: 23 to 25 ms off if plus is fast, 17 to 19 ms if it is slow. This is no reflection on NIST's clocks, which are far more exact than anything measured here. The page assumes the trip to the server takes as long as the trip back, and the gap comes from the network and the browser.
+- **time.is** varied the most between visits. At 8:14 pm it was as close as this clock, given that the reference is only good to about 2 ms.
+- **clock.zone** was read exactly the way this clock's digits were, and ran behind. It shows hundredths of a second, which by itself puts it 5 ms behind on average. Its "Your clock offset: −360 s" is not an error: it matches Chicago's time zone in minutes.
+- Every clock that shows a limit stayed within it.
+- These are a few readings from one place. The server nearest to you matters most, so the order could differ elsewhere.
 
 ## Check it yourself
 

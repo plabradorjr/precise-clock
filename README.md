@@ -53,9 +53,10 @@ Tested on December 15, 2026 from a home connection near Chicago, 25 to 30 ms fro
 
 | Clock | Off by | Limit it claimed |
 | --- | --- | --- |
-| This clock | 1 to 5 ms | ±16 to 19 ms |
-| time.is (two readings) | 3 to 16 ms | ±37 to 53 ms |
-| clock.zone | about 28 ms | ±86 to 180 ms |
+| This clock | 1 to 5 ms | ±14 to 19 ms |
+| time.gov (2 readings) | 17 to 25 ms | not shown |
+| time.is (4 readings) | 3 to 31 ms | ±32 to 53 ms |
+| clock.zone (3 page loads) | 27 to 29 ms | ±86 to 180 ms |
 
 Results elsewhere will differ, mostly with distance from each site's server. [docs/accuracy.md](docs/accuracy.md) has the method, every result and what they don't cover.
 

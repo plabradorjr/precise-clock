@@ -11,9 +11,10 @@ interface Props {
 
 /** Measured on December 15, 2026; docs/accuracy.md has the readings behind each row. */
 const COMPARISON = [
-  { clock: 'This clock', off: '1 to 5 ms', limit: '±16 to 19 ms' },
-  { clock: 'time.is', off: '3 to 16 ms', limit: '±37 to 53 ms' },
-  { clock: 'clock.zone', off: 'about 28 ms', limit: '±86 to 180 ms' },
+  { clock: 'This clock', off: '1 to 5 ms', limit: '±14 to 19 ms' },
+  { clock: 'time.gov', off: '17 to 25 ms', limit: 'not shown' },
+  { clock: 'time.is', off: '3 to 31 ms', limit: '±32 to 53 ms' },
+  { clock: 'clock.zone', off: '27 to 29 ms', limit: '±86 to 180 ms' },
 ];
 
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
@@ -85,10 +86,13 @@ export default function About({ heading: H, live }: Props) {
         </tbody>
       </table>
       <p>
-        That was one evening on one computer near Chicago, with only two readings for time.is. In one of them it was as
-        close as this clock; in the other it wasn’t. All three stayed within the limits they claim. Somewhere else, a
-        clock with a server closer to you may do better than this one. We have no result yet for time.gov, the official
-        US time site, which doesn’t allow other software to use it.
+        That was one evening on one computer near Chicago, with two readings for time.gov and four for time.is, which
+        was as close as this clock in one of them. Every clock that shows a limit stayed within it. Somewhere else, one
+        with a server closer to you may do better than this one.
+      </p>
+      <p>
+        time.gov is the official US time, and the atomic clocks behind it are far more exact than anything here. The gap
+        is added on the way to your browser, as it is for every online clock.
       </p>
 
       <H>How we measured the accuracy</H>
