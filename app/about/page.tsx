@@ -3,9 +3,9 @@ import Link from 'next/link';
 import About from '@/components/About';
 
 export const metadata: Metadata = {
-  title: 'How Accurate Is This Clock?',
+  title: { absolute: 'Online Clock Accuracy Test: This Clock, time.is, clock.zone' },
   description:
-    'About 1 ms from 16 reference time servers in our test. How this online clock gets the exact time, what its ± figure means, and how the accuracy was measured.',
+    'How accurate are online clocks? In our test this one was off by 1 to 5 ms, time.is by about 16 ms and clock.zone by about 28 ms. Method and limits included.',
   alternates: { canonical: '/about' },
 };
 

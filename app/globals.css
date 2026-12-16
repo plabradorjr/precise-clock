@@ -577,6 +577,14 @@ label.row {
   color: var(--muted);
 }
 
+/* Drawn as a filled shape, thick to thin like the numerals on the dial. */
+.corner-button .question {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  stroke: none;
+}
+
 /* ---------- About ---------- */
 
 .about {
@@ -606,6 +614,26 @@ label.row {
 .about-page a {
   color: var(--accent);
   text-underline-offset: 2px;
+}
+
+.about table {
+  width: 100%;
+  margin: 0 0 10px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.about th,
+.about td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--faint);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about thead th {
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .about-lead {

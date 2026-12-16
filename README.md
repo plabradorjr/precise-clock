@@ -49,7 +49,15 @@ The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Alg
 
 ## Measured accuracy
 
-About **1 ms** from 16 NTP servers, tested on December 15, 2026 from a home connection near Chicago, about 25 ms from the server and back. The displayed limit there is about ±13 ms, and it grows with distance from the server. [docs/accuracy.md](docs/accuracy.md) has the method, the results and what they don't cover.
+Tested on December 15, 2026 from a home connection near Chicago, 25 to 30 ms from the server and back, against 16 NTP servers including NIST's:
+
+| Clock | Off by | Limit it claimed |
+| --- | --- | --- |
+| This clock | 1 to 5 ms | ±16 to 19 ms |
+| time.is (one reading) | about 16 ms | ±53 ms |
+| clock.zone | about 28 ms | ±86 to 180 ms |
+
+Results elsewhere will differ, mostly with distance from each site's server. [docs/accuracy.md](docs/accuracy.md) has the method, every result and what they don't cover.
 
 ## Deploy to Vercel
 

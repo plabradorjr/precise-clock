@@ -9,6 +9,13 @@ interface Props {
   live?: ReactNode;
 }
 
+/** Measured on December 15, 2026; docs/accuracy.md has the readings behind each row. */
+const COMPARISON = [
+  { clock: 'This clock', off: '1 to 5 ms', limit: '±16 to 19 ms' },
+  { clock: 'time.is', off: 'about 16 ms', limit: '±53 ms' },
+  { clock: 'clock.zone', off: 'about 28 ms', limit: '±86 to 180 ms' },
+];
+
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
 export default function About({ heading: H, live }: Props) {
   return (
@@ -24,13 +31,13 @@ export default function About({ heading: H, live }: Props) {
 
       <H>How accurate is it?</H>
       <p>
-        <strong>It was off by about 1 millisecond in our test.</strong> A millisecond is a thousandth of a second; the blink of an eye
-        takes a hundred or more.
+        <strong>It was off by 1 to 5 milliseconds in our tests.</strong> A millisecond is a thousandth of a second; the
+        blink of an eye takes a hundred or more.
       </p>
       <p>
         The ± figure on the clock is the limit, not the usual error: the furthest the time shown can be from UTC, the
         world’s reference time. It is roughly half the time a message takes to reach our server in Cleveland, Ohio, and
-        come back. That is about ±13 ms near Chicago, and more from farther away.
+        come back. That is ±13 to 19 ms near Chicago, and more from farther away.
       </p>
       <p>
         Your screen adds a little. Most screens redraw 60 times a second, so what you see can be up to 17 ms old.
@@ -58,15 +65,40 @@ export default function About({ heading: H, live }: Props) {
         </li>
       </ol>
 
+      <H>How it compares</H>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Clock</th>
+            <th scope="col">Off by</th>
+            <th scope="col">Its own limit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {COMPARISON.map((c) => (
+            <tr key={c.clock}>
+              <th scope="row">{c.clock}</th>
+              <td>{c.off}</td>
+              <td>{c.limit}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        That was one evening on one computer near Chicago, with a single reading for time.is. All three stayed within
+        the limits they claim. Somewhere else, a clock with a server closer to you may do better than this one. We
+        haven’t tested time.gov, the official US time site: it doesn’t allow other software to use it.
+      </p>
+
       <H>How we measured the accuracy</H>
       <p>
-        On December 15, 2026 we compared this clock with 16 public time servers, including those of NIST, which keeps
-        official time in the United States. We asked both how wrong the same computer’s clock was. The gap between the
-        two answers is this clock’s error: about 1 ms, over 20 checks.
+        On December 15, 2026 we worked out how wrong a computer’s own clock was by asking 16 public time servers,
+        including those of NIST, which keeps official time in the United States. Then we saw how far each online clock
+        was from that answer. For this clock we did it over 40 checks in two sessions.
       </p>
       <p>
-        That was one computer on one home connection near Chicago, about 25 ms from the server there and back, and the
-        comparison itself is only good to about 2 ms. Expect a larger error from farther away.{' '}
+        The comparison itself is only good to about 2 ms, and the computer was about 25 ms from our server there and
+        back. Expect a larger error from farther away.{' '}
         <a href={ACCURACY_DOC_URL} target="_blank" rel="noopener">
           Full method and results
         </a>

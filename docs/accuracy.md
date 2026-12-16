@@ -1,13 +1,13 @@
 # How accuracy is measured
 
-This clock was about **1 ms** from the reference in our test, and claims to be within about **±13 ms**. This page explains what those two numbers are, how the test was done and what it doesn't cover.
+This clock was **1 to 5 ms** from the reference in our tests, and claims to be within **±13 to 19 ms**. This page explains what those two numbers are, how the test was done and what it doesn't cover.
 
 ## Two different numbers
 
 | | What it is | Where it comes from |
 | --- | --- | --- |
 | **Claimed limit (±)** | The furthest the time shown can be from UTC | Worked out live, on every device, at every sync |
-| **Measured error** | How far it actually was from a reference | A test on one day, described below |
+| **Measured error** | How far it actually was from a reference | Tests on one day, described below |
 
 The limit is always larger. It assumes the worst: that all of the unexplained network delay was in one direction.
 
@@ -39,7 +39,7 @@ On Vercel the time function starts 15 to 20 ms after the request reaches the dat
 
 Vercel doesn't document this. If the header is missing, has another format or contradicts the other timestamps, it is ignored and `t1` is used. The 3 ms allowance comes from 400 requests answered by 81 different machines, where the slowest clock was about 2 ms behind.
 
-## The test
+## The first test: finding and fixing an error
 
 **When and where:** December 15, 2026, from one Mac on a home connection near Chicago, about 25 ms from the server in Cleveland and back.
 
@@ -56,25 +56,44 @@ Vercel doesn't document this. If the header is missing, has another format or co
 | 1 | Without it | 8.0 ms slow | 1.1 and 2.1 ms slow | 6.4 ms |
 | 2 | Without it | 9.6 ms slow | 2.1 and 2.1 ms slow | 7.4 ms |
 
-## What the test doesn't show
+## The second test: the live site
+
+Later the same evening, with the arrival stamp live on precise-clock.vercel.app. The connection was a little slower by then, 28 to 30 ms there and back. Two things were checked.
+
+**Its syncs**, the same way as before. A positive number means the Mac was fast.
+
+| Round | Clock's answer, median of 10 | Reference, before and after | Difference | Furthest single sync |
+| --- | --- | --- | --- | --- |
+| 1 | +0.6 ms | 0.0 and −1.3 ms | 1.2 ms | 3.6 ms |
+| 2 | −0.5 ms | −1.3 and −0.6 ms | 0.5 ms | 5.5 ms |
+
+**Its digits.** The time on the page was read at 300 frames in a row, adding one 60 Hz frame for the trip to the screen. Over three page loads the digits were 4.7, 3.4 and 2.5 ms behind the reference. Reading the page takes a moment, so part of that is the test itself.
+
+## What the tests don't show
 
 - **Other places.** The server is in Cleveland. From another continent the round trip is several times longer, and both the limit and the likely error grow with it.
 - **Better than about 2 ms.** The 16 servers differed from each other by a few milliseconds, and the reference itself moved by about 1 ms during the test. Agreement closer than that is partly luck.
 - **Lopsided connections.** If a home connection is slower in one direction, the clock and the reference are both shifted the same way, and this test can't see it.
 - **The screen.** A 60 Hz screen redraws every 17 ms, and monitors add a delay of their own that a web page can't measure. The *Hand accuracy* figure includes the first but not the second.
-- **Other clocks, beyond one reading.** See below.
+- **Other clocks in general.** The comparison below is a handful of readings from one place.
 
-## Compared with time.is
+## Compared with other online clocks
 
-One side-by-side reading on the same Mac, on the evening of December 15, 2026. The reference, read within two minutes, put the Mac 1.6 to 1.9 ms slow.
+Same Mac, same evening, each set against the reference read within two minutes.
 
-| | Said the Mac was | Difference from the reference | Claimed limit |
+| Clock | Off by | Limit it claimed | What was read |
 | --- | --- | --- | --- |
-| This clock, with the arrival stamp (median of 10 syncs) | 2.3 ms slow | about 1 ms | ±13 to 15 ms |
-| This clock, without it (as shown on the page) | 8 ms slow | about 6 ms | ±22 ms |
-| time.is (as shown on the page) | 18 ms off | about 16 ms | ±53 ms |
+| This clock | 1 to 5 ms | ±16 to 19 ms | 20 syncs, and the digits over 3 page loads |
+| [time.is](https://time.is) | about 16 ms | ±53 ms | Its own "difference from Time.is", once, by a person |
+| [clock.zone](https://clock.zone) | 27 to 29 ms behind | ±86 to 180 ms | The digits over 3 page loads |
+| [time.gov](https://www.time.gov) | Not tested | | |
 
-All three were within their own limits. A single reading from one place doesn't show how either site does in general, and time.is doesn't allow automated visits, so this can't be repeated by a script.
+Notes:
+
+- **time.is** forbids use by scripts, so there is one reading, taken by hand: it said the Mac was 18 ms off, when the reference said 1.6 to 1.9 ms. This clock, before the arrival stamp went live, said 8 ms at that moment; with it, 2.3 ms.
+- **clock.zone** was read exactly the way this clock's digits were. They show hundredths of a second, which by itself puts them 5 ms behind on average. Its "Your clock offset: −360 s" is not an error: it matches Chicago's time zone in minutes.
+- **time.gov** [doesn't permit](https://www.nist.gov/pml/time-and-frequency-division/about-timegov) other software to use the site.
+- All three stayed within the limits they claim. Closer servers win, so the order could differ elsewhere.
 
 ## Check it yourself
 
