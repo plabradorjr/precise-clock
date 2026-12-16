@@ -22,6 +22,20 @@ const NUMERALS = [
   { text: 'IX', x: -95, y: 5.2, anchor: 'start' },
 ] as const;
 
+/**
+ * Hour and minute hands are obelisks: tall, slightly narrowing and pointed at the top, with a
+ * flat face inside a raised border. `base` and `top` are half widths.
+ */
+function Obelisk({ base, top, foot, shoulder, tip }: Record<'base' | 'top' | 'foot' | 'shoulder' | 'tip', number>) {
+  const d = `M0 ${tip}L${top} ${shoulder}L${base} ${foot}H${-base}L${-top} ${shoulder}Z`;
+  return (
+    <>
+      <path className="hand-rim" d={d} />
+      <path className="hand" d={d} />
+    </>
+  );
+}
+
 /** Second hand: a fine needle with a sharp tip and a leaf-shaped tail. */
 const SECOND_HAND =
   'M0 -90C0.3 -87 0.38 -84 0.38 -80C0.42 -50 0.5 -20 0.5 9C0.6 12 2.1 14 2.1 17C2.1 19.5 0.8 20.5 0 23C-0.8 20.5 -2.1 19.5 -2.1 17C-2.1 14 -0.6 12 -0.5 9C-0.5 -20 -0.42 -50 -0.38 -80C-0.38 -84 -0.3 -87 0 -90Z';
@@ -63,16 +77,14 @@ export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now 
       <svg ref={svgRef} className="face" viewBox={VIEW_BOX} role="img" aria-label="Analog clock">
         <g className="hands">
           <g ref={hourRef}>
-            <line className="hand-edge hour" x1="0" y1="8" x2="0" y2="-50" />
-            <line className="hand hour" x1="0" y1="8" x2="0" y2="-50" />
+            <Obelisk base={4.2} top={3.3} foot={10} shoulder={-46.5} tip={-53} />
           </g>
           <g ref={minuteRef}>
-            <line className="hand-edge minute" x1="0" y1="10" x2="0" y2="-77" />
-            <line className="hand minute" x1="0" y1="10" x2="0" y2="-77" />
+            <Obelisk base={3.2} top={2.4} foot={12} shoulder={-74.5} tip={-80} />
           </g>
           <circle className="cap" r="4" />
           <g ref={secondRef}>
-            <path className="hand second" d={SECOND_HAND} />
+            <path className="hand-second" d={SECOND_HAND} />
           </g>
           <circle className="cap accent" r="2.5" />
           <circle className="pin" r="0.9" />
