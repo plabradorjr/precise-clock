@@ -13,6 +13,37 @@ const COMPARISON = [
   { clock: 'clock.zone', off: '27 to 29 ms', limit: '±86 to 180 ms' },
 ];
 
+/** From the time servers to the screen, 40 characters wide. The README has the same drawing. */
+const WORKFLOW = ` Cloudflare and NTP Pool time servers
+                   | checked about
+                   v every 5 minutes
++--------------------------------------+
+|  OUR SERVER                          |
+|  notes when each request arrives     |
+|  and when each reply leaves          |
++--------------------------------------+
+         ^                   |
+ request |                   | reply
+         |                   v
++--------------------------------------+
+|  YOUR BROWSER, once a minute         |
+|  each reply sets an earliest and a   |
+|  latest possible time; keep the      |
+|  range most of them agree on         |
++--------------------------------------+
+         |                   |
+  middle |                   | half the
+         v                   v width
++-----------------+ +------------------+
+|  CORRECTED TIME | |  ACCURACY (±)    |
+|  your device +  | |  grows a little  |
+|  the correction | |  until next sync |
++-----------------+ +------------------+
+         |                   |
+         v                   v
+ hands and digits,  the line at the top,
+ every frame        each second`;
+
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
 export default function About({ heading: H }: Props) {
   return (
@@ -68,6 +99,12 @@ export default function About({ heading: H }: Props) {
         </li>
         <li>Our server is checked against public time servers, which get their time from atomic clocks and GPS.</li>
       </ol>
+      <pre
+        role="img"
+        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the top."
+      >
+        {WORKFLOW}
+      </pre>
       <p>
         <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener">
           Read more on how it works in the code

@@ -48,18 +48,26 @@ function statusLevel(s: Snapshot): 'ok' | 'warn' | 'bad' | 'idle' {
   return s.degraded || s.failures > 0 || (s.bound ?? 0) > 25 ? 'warn' : 'ok';
 }
 
+/**
+ * The headline: what the time rests on right now, and how far off it can be.
+ * It only speaks of atomic clocks while that holds: the server is in Vercel's data center, or
+ * its clock has been checked against time servers.
+ */
+function sourceLine(s: Snapshot): [text: string, accuracy: string] {
+  if (!s.synced) return [s.failures > 0 ? 'Using your device’s clock' : 'Syncing…', ''];
+  if (s.degraded) return ['Re-syncing, using your device’s clock', ''];
+  const atomic = s.server !== null && (s.server.region !== null || s.server.ntp !== null);
+  return [atomic ? 'Synced to atomic clock time' : 'Synced to the server’s clock', formatBound(s.bound ?? 0)];
+}
+
 /** Labels of the strip at the bottom of the screen; syncStats and frameStats fill in the values. */
-const SYNC_LABELS = ['Clock accuracy', 'Last sync', 'Device clock'] as const;
+const SYNC_LABELS = ['Last sync', 'Device clock'] as const;
 const FRAME_LABELS = ['Frame rate', 'Missed frames', 'Hand accuracy'] as const;
 
 function syncStats(s: Snapshot): string[] {
-  if (!s.synced) return ['unknown', s.failures > 0 ? 'failed, retrying' : 'syncing…', s.failures > 0 ? 'in use' : '—'];
-  if (s.degraded) return ['unknown', 're-syncing…', 'in use'];
-  return [
-    formatBound(s.bound ?? 0),
-    `${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`,
-    deviceClockText(s.deviceOffset ?? 0),
-  ];
+  if (!s.synced) return [s.failures > 0 ? 'failed, retrying' : 'syncing…', s.failures > 0 ? 'in use' : '—'];
+  if (s.degraded) return ['re-syncing…', 'in use'];
+  return [`${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`, deviceClockText(s.deviceOffset ?? 0)];
 }
 
 function frameStats(f: FrameSnapshot | null, s: Snapshot): string[] {
@@ -226,6 +234,9 @@ export default function Clock() {
   const dateRef = useRef<HTMLSpanElement>(null);
   const zoneRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
+  const labelRef = useRef<HTMLButtonElement>(null);
+  const sourceRef = useRef<HTMLSpanElement>(null);
+  const accuracyRef = useRef<HTMLSpanElement>(null);
   const statsRef = useRef<HTMLButtonElement>(null);
   const displayRowsRef = useRef<HTMLDivElement>(null);
   const syncRowsRef = useRef<HTMLDivElement>(null);
@@ -295,6 +306,7 @@ export default function Clock() {
     const digits = lcdRef.current?.querySelectorAll('.lit') ?? [];
     let shown = '';
     let shownMode = '';
+    let labelShape = '';
     const glass = {
       weekday: new GlassText(weekdayRef.current!, { weight: 400, outline: 0.052 }),
       date: new GlassText(dateRef.current!, { weight: 500, outline: 0.06 }),
@@ -316,6 +328,21 @@ export default function Clock() {
       const s = engine.snapshot(perf);
       const f = frames.snapshot();
       if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
+      const [source, accuracy] = sourceLine(s);
+      setText(sourceRef.current, source);
+      setText(accuracyRef.current, accuracy);
+      // All digits are equally wide, so the width only changes with the wording or the length.
+      const label = labelRef.current;
+      const shape = source + accuracy.length;
+      if (label && shape !== labelShape) {
+        labelShape = shape;
+        // Fonts space their letters differently at each size, and this changes the size; three
+        // rounds settle it.
+        for (let round = 0; round < 3; round++) {
+          const em = label.getBoundingClientRect().width / parseFloat(getComputedStyle(label).fontSize);
+          mainRef.current?.style.setProperty('--label-em', em.toFixed(3));
+        }
+      }
       const stats = [...syncStats(s), ...frameStats(f, s)];
       statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
       if (settingsOpenRef.current) {
@@ -393,6 +420,7 @@ export default function Clock() {
 
     const onResize = () => {
       for (const line of Object.values(glass)) line.invalidate();
+      labelShape = '';
       refreshRef.current();
     };
     const onVisibility = () => {
@@ -488,6 +516,19 @@ export default function Clock() {
   return (
     <main ref={mainRef} className={fullscreen ? 'app fullscreen' : 'app'}>
       <header className="header">
+        <div className="headline">
+          <button
+            ref={labelRef}
+            type="button"
+            className="sync-source"
+            onClick={() => setAboutOpen(true)}
+            aria-haspopup="dialog"
+            title="How accurate this is (?)"
+          >
+            <span ref={dotRef} className="dot idle" />
+            <span ref={sourceRef}>Syncing…</span> <span ref={accuracyRef} />
+          </button>
+        </div>
         <div ref={headerRef} className="date" role="img" aria-label="Date">
           <span ref={weekdayRef} className="glass" />
           <span ref={dateRef} className="glass" />
@@ -520,12 +561,9 @@ export default function Clock() {
         aria-haspopup="dialog"
         title="Details (I)"
       >
-        {[...SYNC_LABELS, ...(prefs.showStats ? FRAME_LABELS : [])].map((label, i) => (
+        {[...SYNC_LABELS, ...(prefs.showStats ? FRAME_LABELS : [])].map((label) => (
           <span key={label} className="stat">
-            <span className="stat-label">
-              {i === 0 && <span ref={dotRef} className="dot idle" />}
-              {label}
-            </span>{' '}
+            <span className="stat-label">{label}</span>{' '}
             <span className="stat-value">—</span>
           </span>
         ))}

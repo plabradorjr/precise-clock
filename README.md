@@ -2,7 +2,7 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, the date in glass lettering on top, the Moon in its current phase as the face of the analog clock, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
+Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, a headline with the live accuracy, the date in glass lettering, the Moon in its current phase as the face of the analog clock, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
@@ -10,11 +10,14 @@ Full-screen analog clock with a sweeping second hand, an orange seven-segment LC
 - `S` syncs now, `F` or double-click toggles fullscreen. The X at the top left leaves it, like `Esc`.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
 
-## What the stats at the bottom mean
+## What the figures mean
+
+The headline says what the time rests on, such as "Synced to atomic clock time ±13 ms". The ± is the furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*). It grows slowly between syncs. The dot is green up to ±25 ms. The atomic clocks are those behind the data center's time service and the NTP servers that check it. Before the first sync, after sleep, or if the server can't be reached, the line says so instead. Click it to open the About panel.
+
+The stats at the bottom:
 
 | Label | Example | Meaning |
 | --- | --- | --- |
-| **Clock accuracy** | ±13 ms | The furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*). It grows slowly between syncs. The dot is green when all is well. |
 | **Last sync** | 12s ago | When the last sync finished. Syncs run every 60 s while the tab is visible. |
 | **Device clock** | 1 ms slow | How far off your device's own clock is. "In use" means the clock is running on it until the next sync succeeds. |
 | **Frame rate** | 60.0 fps | Frames drawn in the last second. |
@@ -40,6 +43,40 @@ It is dimmed so that the hands stay readable at full moon, and redrawn every 10 
 `public/moon.webp` holds the brightness and relief of the near side, so craters are shaded for the current direction of the Sun. It is built by `scripts/build-moon.mjs` from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) by NASA's Scientific Visualization Studio.
 
 ## How the time is obtained
+
+```
+ Cloudflare and NTP Pool time servers
+                   | checked about
+                   v every 5 minutes
++--------------------------------------+
+|  OUR SERVER                          |
+|  notes when each request arrives     |
+|  and when each reply leaves          |
++--------------------------------------+
+         ^                   |
+ request |                   | reply
+         |                   v
++--------------------------------------+
+|  YOUR BROWSER, once a minute         |
+|  each reply sets an earliest and a   |
+|  latest possible time; keep the      |
+|  range most of them agree on         |
++--------------------------------------+
+         |                   |
+  middle |                   | half the
+         v                   v width
++-----------------+ +------------------+
+|  CORRECTED TIME | |  ACCURACY (±)    |
+|  your device +  | |  grows a little  |
+|  the correction | |  until next sync |
++-----------------+ +------------------+
+         |                   |
+         v                   v
+ hands and digits,  the line at the top,
+ every frame        each second
+```
+
+The clock corrects only what it shows; a web page can't set the device's own clock. Each new sync replaces the last correction at once. If a sync fails, the last good correction stays in use while it tries again, after 2 seconds at first and up to a minute later.
 
 1. **Server timestamps** (`app/api/time/route.ts`, Node runtime). `process.hrtime` is anchored to the exact instant `Date.now()` ticks, bracketed by monotonic reads, so timestamps have ~10 µs resolution instead of 1 ms. `t1` is the first statement and `t2` the last, so all server work counts as hold time and is excluded from the round trip.
 2. **Server clock verification** (`lib/server/ntp.ts`). Each warm instance runs SNTP against `time.cloudflare.com`, `0.pool.ntp.org` and `1.pool.ntp.org`. These are all non-leap-smearing sources; Google and AWS smear, and mixing the two kinds is discouraged. The results are fused with Marzullo's algorithm, which outvotes a bad server. On Vercel the platform clock is allowed 1 ms of error and only corrected if NTP proves it wrong (offset larger than the error bound). Anywhere else, such as a laptop running `npm run dev`, the server follows NTP and counts its uncertainty in the ±, so expect a larger figure there.
