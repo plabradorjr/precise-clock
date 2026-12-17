@@ -12,16 +12,30 @@ export interface Prefs {
   wake: boolean;
   /** Show frame rate, missed frames and hand accuracy at the bottom of the screen. */
   showStats: boolean;
+  /** Digits after the seconds on the digital clock: 0 (whole seconds) to MAX_DECIMALS. */
+  decimals: number;
 }
 
 export const PREFS_KEY = 'precise-clock:prefs';
-export const DEFAULT_PREFS: Prefs = { tz: 'auto', hour: 'auto', wake: false, showStats: true };
+/** Three decimals are milliseconds. */
+export const MAX_DECIMALS = 3;
+export const DEFAULT_PREFS: Prefs = {
+  tz: 'auto',
+  hour: 'auto',
+  wake: false,
+  showStats: true,
+  decimals: MAX_DECIMALS,
+};
 
 export function sanitizePrefs(v: unknown): Prefs {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
   const tz = typeof o.tz === 'string' && (o.tz === 'auto' || isValidTimeZone(o.tz)) ? o.tz : 'auto';
   const hour = o.hour === '12' || o.hour === '24' ? o.hour : 'auto';
-  return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false };
+  const decimals =
+    Number.isInteger(o.decimals) && (o.decimals as number) >= 0 && (o.decimals as number) <= MAX_DECIMALS
+      ? (o.decimals as number)
+      : MAX_DECIMALS;
+  return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false, decimals };
 }
 
 export function loadPrefs(): Prefs {

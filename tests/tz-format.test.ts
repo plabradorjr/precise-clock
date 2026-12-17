@@ -66,18 +66,22 @@ describe('labels', () => {
 
 describe('prefs', () => {
   it('sanitises stored values', () => {
-    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, showStats: false })).toEqual({
+    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, showStats: false, decimals: 0 })).toEqual({
       tz: 'Asia/Tokyo',
       hour: '24',
       wake: true,
       showStats: false,
+      decimals: 0,
     });
-    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', showStats: 0 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', showStats: 0, decimals: 4 })).toEqual({
       tz: 'auto',
       hour: 'auto',
       wake: false,
       showStats: true,
+      decimals: 3,
     });
     expect(sanitizePrefs(null).tz).toBe('auto');
+    // Saved before this setting existed, or damaged.
+    for (const decimals of [undefined, -1, 1.5, '2', NaN]) expect(sanitizePrefs({ decimals }).decimals).toBe(3);
   });
 });

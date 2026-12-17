@@ -296,7 +296,11 @@ button {
     0 6px 18px rgb(0 0 0 / 0.22);
 }
 
-.lcd svg {
+.lcd-screen {
+  position: relative;
+}
+
+.lcd-digits {
   display: block;
   width: 100%;
   height: auto;
@@ -320,6 +324,45 @@ button {
 .lcd [data-mode='PM'] .mode-PM,
 .lcd [data-mode='24H'] .mode-24H {
   opacity: 1;
+}
+
+/* Over the free corner above the decimals, in shares of the LCD, to the edge for easy tapping. */
+.decimals {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: 18.6%;
+  height: 47%;
+}
+
+.decimals button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.75;
+}
+
+.decimals svg {
+  width: 32%;
+  fill: none;
+  stroke: #2a1303;
+  stroke-width: 2.6;
+}
+
+.decimals button:hover {
+  opacity: 1;
+}
+
+.decimals button[aria-disabled='true'] {
+  opacity: 0.2;
+  cursor: default;
+}
+
+/* The usual orange outline would not show on the orange LCD. */
+.decimals button:focus-visible {
+  outline-color: #2a1303;
+  outline-offset: -4px;
 }
 
 .zone {

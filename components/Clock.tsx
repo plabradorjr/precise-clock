@@ -11,7 +11,7 @@ import ZonePicker from './ZonePicker';
 import { createExchange, measureTimerResolution } from '@/lib/browser';
 import { formatAgo, formatBound, formatClock, formatDuration, formatSigned, prefers12Hour } from '@/lib/format';
 import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } from '@/lib/frame-stats';
-import { DEFAULT_PREFS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
+import { DEFAULT_PREFS, MAX_DECIMALS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { GlassText } from '@/lib/glass';
 import { digitPath } from '@/lib/segments';
 import { REPO_URL } from '@/lib/site';
@@ -220,6 +220,7 @@ export default function Clock() {
   const engineRef = useRef<TimeSyncEngine | null>(null);
   const tzRef = useRef('UTC');
   const hour12Ref = useRef(false);
+  const decimalsRef = useRef(DEFAULT_PREFS.decimals);
   const settingsOpenRef = useRef(false);
   const refreshRef = useRef<() => void>(() => {});
 
@@ -274,9 +275,10 @@ export default function Clock() {
   useEffect(() => {
     tzRef.current = tz;
     hour12Ref.current = hour12;
+    decimalsRef.current = prefs.decimals;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, prefs.showStats]);
+  }, [tz, hour12, settingsOpen, prefs.showStats, prefs.decimals]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -396,8 +398,9 @@ export default function Clock() {
       secondRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 60_000) / 1000) * 6).toFixed(3)})`);
 
       const t = formatClock(msOfDay, hour12Ref.current);
-      // "4:37:03" + ".320" -> " 43703320", one character per LCD digit.
-      const text = t.hms.padStart(8).replaceAll(':', '') + t.ms.slice(1);
+      // "4:37:03" + ".320" -> " 43703320", one character per LCD digit; blank where turned off.
+      const decimals = t.ms.slice(1, 1 + decimalsRef.current).padEnd(MAX_DECIMALS);
+      const text = t.hms.padStart(8).replaceAll(':', '') + decimals;
       for (let i = 0; i < digits.length; i++) {
         if (text[i] !== shown[i]) digits[i].setAttribute('d', digitPath(text[i]));
       }
@@ -550,7 +553,11 @@ export default function Clock() {
       </div>
 
       <section className="readout" aria-label="Digital time">
-        <DigitalFace svgRef={lcdRef} />
+        <DigitalFace
+          svgRef={lcdRef}
+          decimals={prefs.decimals}
+          onDecimals={(decimals) => changePrefs({ decimals })}
+        />
       </section>
 
       <button
