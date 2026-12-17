@@ -48,25 +48,20 @@ const WORKFLOW = ` Cloudflare and NTP Pool time servers
 export default function About({ heading: H }: Props) {
   return (
     <div className="about">
-      <p className="about-lead">
-        During{' '}
-        <a href={COMPARISON_DOC_URL} target="_blank" rel="noopener">
-          our small test
-        </a>
-        , this online clock was more accurate than time.gov, time.is, and clock.zone.
-      </p>
-
       <H>How it works</H>
       <ol>
         <li>
-          Your browser asks our server for the time several times, and notes when each question left and each answer
-          arrived.
+          Your browser asks our server for the time several times, and notes
+          when each question left and each answer arrived.
         </li>
         <li>
-          An answer can’t arrive before it was sent, so each one narrows down what the true time can be. The clock shows
-          the middle of what is left.
+          An answer can’t arrive before it was sent, so each one narrows down
+          what the true time can be. The clock shows the middle of what is left.
         </li>
-        <li>Our server is checked against public time servers, which get their time from atomic clocks and GPS.</li>
+        <li>
+          Our server is checked against public time servers, which get their
+          time from atomic clocks and GPS.
+        </li>
       </ol>
       <pre
         role="img"
@@ -82,8 +77,17 @@ export default function About({ heading: H }: Props) {
 
       <H>How accurate is it?</H>
       <p>
-        <strong>Off by 1 to 5 milliseconds in our tests.</strong> The ± on the clock is the most it could be off. It
-        grows with your distance from our server in Ohio. Your screen can add up to 17 ms more.
+        During{" "}
+        <a href={COMPARISON_DOC_URL} target="_blank" rel="noopener">
+          our small test
+        </a>
+        , this online clock was more accurate than time.gov, time.is, and
+        clock.zone.
+      </p>
+      <p>
+        <strong>Off by 1 to 5 milliseconds in our tests.</strong> The ± on the
+        clock is the most it could be off. It grows with your distance from our
+        server in Ohio. Your screen can add up to 17 ms more.
       </p>
 
       <H id="how-it-compares">How it compares</H>
@@ -106,15 +110,17 @@ export default function About({ heading: H }: Props) {
         </tbody>
       </table>
       <p>
-        This was the most accurate of the four online clocks we tested, in a small test near Chicago: one evening, one
-        computer and a few readings each. A clock with a server closer to you may do better. time.gov runs on the
-        official US atomic clocks; its gap comes from the trip to your browser.
+        This was the most accurate of the four online clocks we tested, in a
+        small test near Chicago: one evening, one computer and a few readings
+        each. A clock with a server closer to you may do better. time.gov runs
+        on the official US atomic clocks; its gap comes from the trip to your
+        browser.
       </p>
 
       <H>How we tested it</H>
       <p>
-        On December 15, 2026 we compared it with 16 public time servers, including the US government’s. That comparison
-        is good to about 2 ms.{' '}
+        On December 15, 2026 we compared it with 16 public time servers,
+        including the US government’s. That comparison is good to about 2 ms.{" "}
         <a href={ACCURACY_DOC_URL} target="_blank" rel="noopener">
           Full method and results
         </a>
@@ -122,21 +128,24 @@ export default function About({ heading: H }: Props) {
 
       <H>The Moon is real too</H>
       <p>
-        Its surface comes from{' '}
+        Its surface comes from{" "}
         <a href={MOON_MAP_URL} target="_blank" rel="noopener">
           NASA photos
         </a>
-        , over 100,000 of them, taken by the Lunar Reconnaissance Orbiter and joined into one map. The clock adds the
-        light and shadow live, from where the Sun is now.
+        , over 100,000 of them, taken by the Lunar Reconnaissance Orbiter and
+        joined into one map. The clock adds the light and shadow live, from
+        where the Sun is now.
       </p>
       <p>
-        <strong>The phase is right to within an hour.</strong> We checked 643 new, quarter and full moons from 2024 to
-        2036 against the US Naval Observatory, and the furthest was 51 minutes off. The share that is lit was within
-        half a percentage point of NASA’s figures. It is drawn the way it looks from the northern hemisphere.
+        <strong>The phase is right to within an hour.</strong> We checked 643
+        new, quarter and full moons from 2024 to 2036 against the US Naval
+        Observatory, and the furthest was 51 minutes off. The share that is lit
+        was within half a percentage point of NASA’s figures. It is drawn the
+        way it looks from the northern hemisphere.
       </p>
 
       <p>
-        No ads, tracking or cookies.{' '}
+        No ads, tracking or cookies.{" "}
         <a href={REPO_URL} target="_blank" rel="noopener">
           Read the code on GitHub
         </a>
