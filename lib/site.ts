@@ -10,6 +10,8 @@ export const ACCURACY_DOC_URL = `${REPO_URL}/blob/main/docs/accuracy.md`;
 /** The heading of the same name in that document. */
 export const COMPARISON_DOC_URL = `${ACCURACY_DOC_URL}#compared-with-other-online-clocks`;
 
+export const MOON_MAP_URL = 'https://science.nasa.gov/svs/cgi-moon-kit/';
+
 export const SITE_TITLE = 'Precise Clock: The Online Clock That Shows How Accurate It Is';
 export const SITE_DESCRIPTION =
   'Exact time with milliseconds, checked against a time server every minute. Off by 1 to 5 ms in our tests, with the full method published. Free and open source.';

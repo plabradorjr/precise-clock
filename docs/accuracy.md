@@ -109,6 +109,24 @@ Same Mac, same evening, each set against the reference read within two minutes.
 - Every clock that shows a limit stayed within it.
 - These are a few readings from one place. The server nearest to you matters most, so the order could differ elsewhere.
 
+## The Moon
+
+Checked on December 16, 2026 against two independent sources.
+
+**When each phase happens.** The moment the clock's math reaches each new moon, quarter and full moon was compared with the times published by the [US Naval Observatory](https://aa.usno.navy.mil/data/MoonPhases), for all 643 of them from 2024 to 2036.
+
+| | Difference |
+| --- | --- |
+| Median | 14 minutes |
+| 90% of them | within 32 minutes |
+| Worst (last quarter, April 30, 2035) | 51 minutes |
+
+**How much is lit.** Compared with [NASA's Horizons system](https://ssd.jpl.nasa.gov/horizons/) at 2,503 moments, every 7 hours through 2026 and 2027. The median difference was 0.08 percentage points and the worst was 0.32. Rounded to a whole percent, the clock shows the same figure 92% of the time and is otherwise one off.
+
+**The picture.** The surface is NASA's [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), whose color map was adapted from a composite of over 100,000 images taken by the Lunar Reconnaissance Orbiter, with heights from its laser altimeter. The light and shadow are calculated, with the relief exaggerated 3.5 times so that craters show at this size, and the whole picture is dimmed to keep the hands readable.
+
+What it leaves out: it is always drawn north up, as from the northern hemisphere, without the tilt you see at your own location or the Moon's slight wobble. It is redrawn every 10 minutes. The names *New Moon*, *First Quarter*, *Full Moon* and *Last Quarter* are shown for about half a day either side of the exact moment.
+
 ## Check it yourself
 
 On a Mac, or on Linux with `sntp` installed:

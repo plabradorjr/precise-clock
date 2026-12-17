@@ -36,7 +36,7 @@ The hands only move when the screen is redrawn, so between frames they show a sl
 
 ## The Moon
 
-The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Algorithms*, ch. 48) and is good to about an hour. *New Moon*, *First Quarter*, *Full Moon* and *Last Quarter* are shown for about half a day either side of the exact moment. The picture is drawn as seen from the northern hemisphere, north up.
+The phase comes from the positions of the Sun and Moon (Meeus, *Astronomical Algorithms*, ch. 48) and is right to within an hour: 51 minutes at worst over 643 phases, see [docs/accuracy.md](docs/accuracy.md#the-moon). *New Moon*, *First Quarter*, *Full Moon* and *Last Quarter* are shown for about half a day either side of the exact moment. The picture is drawn as seen from the northern hemisphere, north up.
 
 It is dimmed so that the hands stay readable at full moon, and redrawn every 10 minutes.
 
