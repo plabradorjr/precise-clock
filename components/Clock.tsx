@@ -11,7 +11,16 @@ import ZonePicker from './ZonePicker';
 import { createExchange, measureTimerResolution } from '@/lib/browser';
 import { formatAgo, formatBound, formatClock, formatDuration, formatSigned, prefers12Hour } from '@/lib/format';
 import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } from '@/lib/frame-stats';
-import { DEFAULT_PREFS, MAX_DECIMALS, PREFS_KEY, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
+import {
+  DEFAULT_DECIMALS,
+  DEFAULT_PREFS,
+  MAX_DECIMALS,
+  PREFS_KEY,
+  decimalsOf,
+  loadPrefs,
+  savePrefs,
+  type Prefs,
+} from '@/lib/prefs';
 import { GlassText } from '@/lib/glass';
 import { digitPath } from '@/lib/segments';
 import { REPO_URL } from '@/lib/site';
@@ -229,7 +238,7 @@ export default function Clock() {
   const engineRef = useRef<TimeSyncEngine | null>(null);
   const tzRef = useRef('UTC');
   const hour12Ref = useRef(false);
-  const decimalsRef = useRef(DEFAULT_PREFS.decimals);
+  const decimalsRef = useRef(DEFAULT_DECIMALS);
   const settingsOpenRef = useRef(false);
   const refreshRef = useRef<() => void>(() => {});
 
@@ -253,6 +262,7 @@ export default function Clock() {
 
   const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
   const hour12 = prefs.hour === 'auto' ? localeHour12 : prefs.hour === '12';
+  const decimals = decimalsOf(prefs);
 
   // Load browser-only state after hydration (the server render is locale- and zone-agnostic).
   useEffect(() => {
@@ -284,10 +294,10 @@ export default function Clock() {
   useEffect(() => {
     tzRef.current = tz;
     hour12Ref.current = hour12;
-    decimalsRef.current = prefs.decimals;
+    decimalsRef.current = decimals;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, prefs.showStats, prefs.decimals]);
+  }, [tz, hour12, settingsOpen, prefs.showStats, decimals]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -408,8 +418,8 @@ export default function Clock() {
 
       const t = formatClock(msOfDay, hour12Ref.current);
       // "4:37:03" + ".320" -> " 43703320", one character per LCD digit; blank where turned off.
-      const decimals = t.ms.slice(1, 1 + decimalsRef.current).padEnd(MAX_DECIMALS);
-      const text = t.hms.padStart(8).replaceAll(':', '') + decimals;
+      const fraction = t.ms.slice(1, 1 + decimalsRef.current).padEnd(MAX_DECIMALS);
+      const text = t.hms.padStart(8).replaceAll(':', '') + fraction;
       for (let i = 0; i < digits.length; i++) {
         if (text[i] !== shown[i]) digits[i].setAttribute('d', digitPath(text[i]));
       }
@@ -564,8 +574,8 @@ export default function Clock() {
       <section className="readout" aria-label="Digital time">
         <DigitalFace
           svgRef={lcdRef}
-          decimals={prefs.decimals}
-          onDecimals={(decimals) => changePrefs({ decimals })}
+          decimals={decimals}
+          onDecimals={(chosenDecimals) => changePrefs({ chosenDecimals })}
         />
       </section>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatAgo, formatBound, formatClock, formatSigned } from '../lib/format';
-import { sanitizePrefs } from '../lib/prefs';
+import { decimalsOf, sanitizePrefs } from '../lib/prefs';
 import { allTimeZones, cityName, formatUtcOffset, zoneAbbreviation, zoneOffsetMs } from '../lib/tz';
 
 const H = 3_600_000;
@@ -66,23 +66,29 @@ describe('labels', () => {
 
 describe('prefs', () => {
   it('sanitises stored values', () => {
-    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, showStats: false, decimals: 0 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, showStats: false, chosenDecimals: 0 })).toEqual({
       tz: 'Asia/Tokyo',
       hour: '24',
       wake: true,
       showStats: false,
-      decimals: 0,
+      chosenDecimals: 0,
     });
-    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', showStats: 0, decimals: 4 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', showStats: 0, chosenDecimals: 4 })).toEqual({
       tz: 'auto',
       hour: 'auto',
       wake: false,
       showStats: true,
-      decimals: 2,
+      chosenDecimals: null,
     });
     expect(sanitizePrefs(null).tz).toBe('auto');
-    // Saved before this setting existed, or damaged.
-    for (const decimals of [undefined, -1, 1.5, '2', NaN]) expect(sanitizePrefs({ decimals }).decimals).toBe(2);
-    expect(sanitizePrefs({ decimals: 3 }).decimals).toBe(3);
+    // Never chosen, or damaged: follows the default.
+    for (const chosenDecimals of [undefined, null, -1, 1.5, '2', NaN]) {
+      expect(sanitizePrefs({ chosenDecimals }).chosenDecimals).toBe(null);
+    }
+    expect(decimalsOf(sanitizePrefs({}))).toBe(1);
+    expect(decimalsOf(sanitizePrefs({ chosenDecimals: 3 }))).toBe(3);
+    expect(decimalsOf(sanitizePrefs({ chosenDecimals: 0 }))).toBe(0);
+    // The old name held the default saved on a first visit, not a choice.
+    expect(decimalsOf(sanitizePrefs({ decimals: 3 }))).toBe(1);
   });
 });

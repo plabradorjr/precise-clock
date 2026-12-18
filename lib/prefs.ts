@@ -12,31 +12,39 @@ export interface Prefs {
   wake: boolean;
   /** Show frame rate, missed frames and hand accuracy at the bottom of the screen. */
   showStats: boolean;
-  /** Digits after the seconds on the digital clock: 0 (whole seconds) to MAX_DECIMALS. */
-  decimals: number;
+  /**
+   * Digits after the seconds on the digital clock, 0 (whole seconds) to MAX_DECIMALS, once − or +
+   * has been pressed; until then null, which follows DEFAULT_DECIMALS. Earlier versions saved the
+   * default as `decimals` on every first visit, so that name is ignored: it wasn't a choice.
+   */
+  chosenDecimals: number | null;
 }
 
 export const PREFS_KEY = 'precise-clock:prefs';
 /** Three decimals are milliseconds. */
 export const MAX_DECIMALS = 3;
+/** Tenths: both buttons have somewhere to go. */
+export const DEFAULT_DECIMALS = 1;
 export const DEFAULT_PREFS: Prefs = {
   tz: 'auto',
   hour: 'auto',
   wake: false,
   showStats: true,
-  /** Hundredths: both buttons have somewhere to go. */
-  decimals: 2,
+  chosenDecimals: null,
 };
 
 export function sanitizePrefs(v: unknown): Prefs {
   const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
   const tz = typeof o.tz === 'string' && (o.tz === 'auto' || isValidTimeZone(o.tz)) ? o.tz : 'auto';
   const hour = o.hour === '12' || o.hour === '24' ? o.hour : 'auto';
-  const decimals =
-    Number.isInteger(o.decimals) && (o.decimals as number) >= 0 && (o.decimals as number) <= MAX_DECIMALS
-      ? (o.decimals as number)
-      : DEFAULT_PREFS.decimals;
-  return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false, decimals };
+  const d = o.chosenDecimals;
+  const chosenDecimals = Number.isInteger(d) && (d as number) >= 0 && (d as number) <= MAX_DECIMALS ? (d as number) : null;
+  return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false, chosenDecimals };
+}
+
+/** Digits to show after the seconds. */
+export function decimalsOf(p: Prefs): number {
+  return p.chosenDecimals ?? DEFAULT_DECIMALS;
 }
 
 export function loadPrefs(): Prefs {
