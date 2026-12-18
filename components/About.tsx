@@ -63,6 +63,14 @@ export default function About({ heading: H }: Props) {
         server in Ohio. Your screen can add up to 17 ms more.
       </p>
 
+      <H>Not your device’s clock</H>
+      <p>
+        Many online clocks just show your computer’s or phone’s own time, so
+        they are only as right as the device. This one doesn’t rely on it.
+        Every minute it measures how far your device’s clock is off and
+        corrects for it. The bottom of the screen shows by how much.
+      </p>
+
       <H id="how-it-compares">How it compares</H>
       <table>
         <thead>
@@ -110,8 +118,10 @@ export default function About({ heading: H }: Props) {
           what the true time can be. The clock shows the middle of what is left.
         </li>
         <li>
-          Our server is checked against public time servers, which get their
-          time from atomic clocks and GPS.
+          Our server gets its time from atomic clocks, through its data
+          center’s time service. Every few minutes it is checked against public
+          NTP time servers from Cloudflare and the NTP Pool, and corrected if
+          it has drifted.
         </li>
       </ol>
       <pre
