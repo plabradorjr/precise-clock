@@ -78,10 +78,11 @@ describe('prefs', () => {
       hour: 'auto',
       wake: false,
       showStats: true,
-      decimals: 3,
+      decimals: 2,
     });
     expect(sanitizePrefs(null).tz).toBe('auto');
     // Saved before this setting existed, or damaged.
-    for (const decimals of [undefined, -1, 1.5, '2', NaN]) expect(sanitizePrefs({ decimals }).decimals).toBe(3);
+    for (const decimals of [undefined, -1, 1.5, '2', NaN]) expect(sanitizePrefs({ decimals }).decimals).toBe(2);
+    expect(sanitizePrefs({ decimals: 3 }).decimals).toBe(3);
   });
 });

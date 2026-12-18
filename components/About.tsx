@@ -48,33 +48,6 @@ const WORKFLOW = ` Cloudflare and NTP Pool time servers
 export default function About({ heading: H }: Props) {
   return (
     <div className="about">
-      <H>How it works</H>
-      <ol>
-        <li>
-          Your browser asks our server for the time several times, and notes
-          when each question left and each answer arrived.
-        </li>
-        <li>
-          An answer can’t arrive before it was sent, so each one narrows down
-          what the true time can be. The clock shows the middle of what is left.
-        </li>
-        <li>
-          Our server is checked against public time servers, which get their
-          time from atomic clocks and GPS.
-        </li>
-      </ol>
-      <pre
-        role="img"
-        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the top."
-      >
-        {WORKFLOW}
-      </pre>
-      <p>
-        <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener">
-          Read more on how it works in the code
-        </a>
-      </p>
-
       <H>How accurate is it?</H>
       <p>
         During{" "}
@@ -123,6 +96,33 @@ export default function About({ heading: H }: Props) {
         including the US government’s. That comparison is good to about 2 ms.{" "}
         <a href={ACCURACY_DOC_URL} target="_blank" rel="noopener">
           Full method and results
+        </a>
+      </p>
+
+      <H>How it works</H>
+      <ol>
+        <li>
+          Your browser asks our server for the time several times, and notes
+          when each question left and each answer arrived.
+        </li>
+        <li>
+          An answer can’t arrive before it was sent, so each one narrows down
+          what the true time can be. The clock shows the middle of what is left.
+        </li>
+        <li>
+          Our server is checked against public time servers, which get their
+          time from atomic clocks and GPS.
+        </li>
+      </ol>
+      <pre
+        role="img"
+        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the top."
+      >
+        {WORKFLOW}
+      </pre>
+      <p>
+        <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener">
+          Read more on how it works in the code
         </a>
       </p>
 

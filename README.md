@@ -7,7 +7,7 @@ Full-screen analog clock with a sweeping second hand, an orange seven-segment LC
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
-- **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. The choice is remembered.
+- **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. It starts at two (hundredths) and remembers your choice.
 - `S` syncs now, `F` or double-click toggles fullscreen. The X at the top left leaves it, like `Esc`.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
 

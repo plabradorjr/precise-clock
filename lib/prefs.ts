@@ -24,7 +24,8 @@ export const DEFAULT_PREFS: Prefs = {
   hour: 'auto',
   wake: false,
   showStats: true,
-  decimals: MAX_DECIMALS,
+  /** Hundredths: both buttons have somewhere to go. */
+  decimals: 2,
 };
 
 export function sanitizePrefs(v: unknown): Prefs {
@@ -34,7 +35,7 @@ export function sanitizePrefs(v: unknown): Prefs {
   const decimals =
     Number.isInteger(o.decimals) && (o.decimals as number) >= 0 && (o.decimals as number) <= MAX_DECIMALS
       ? (o.decimals as number)
-      : MAX_DECIMALS;
+      : DEFAULT_PREFS.decimals;
   return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false, decimals };
 }
 
