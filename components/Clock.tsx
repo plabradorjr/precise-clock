@@ -85,17 +85,26 @@ function deviceClockText(offset: number): string {
   return `${formatSigned(Math.abs(offset)).slice(1)} ${offset > 0 ? 'fast' : 'slow'}`;
 }
 
+/**
+ * How the server's clock compares with the public time servers (NTP), in plain words.
+ * `total` counts the servers that answered, `agree` those that support the result.
+ */
 function serverClockText(s: Snapshot): string {
   const srv = s.server;
   if (!srv) return '—';
   const ntp = srv.ntp;
-  if (srv.src === 'ntp' && ntp) {
-    return `NTP-corrected ${formatSigned(ntp.offset)} ±${ntp.bound.toFixed(1)} ms (${ntp.agree}/${ntp.total} sources)`;
+  // No answer, or the check is turned off on the server.
+  if (!ntp) return 'Not checked against time servers';
+  const servers = (n: number) => `${n} time server${n === 1 ? '' : 's'}`;
+  const who = ntp.agree < ntp.total ? `${ntp.agree} of ${servers(ntp.total)}` : servers(ntp.agree);
+  const within = `within ${formatBound(ntp.bound).slice(1)}`;
+  if (srv.src === 'ntp') {
+    // The offset is UTC minus the server's clock, so a negative one means the clock was fast.
+    const was = deviceClockText(-ntp.offset);
+    return `Corrected by ${who}, to ${within} (it was ${was === 'in sync' ? 'right' : was})`;
   }
-  if (ntp) {
-    return `platform clock · NTP agrees ${formatSigned(ntp.offset)} ±${ntp.bound.toFixed(1)} ms (${ntp.agree}/${ntp.total})`;
-  }
-  return 'platform clock · NTP check unavailable';
+  if (ntp.total >= 2 && ntp.agree < 2) return `Unconfirmed: the ${servers(ntp.total)} disagreed with each other`;
+  return `Agrees with ${who}, to ${within}`;
 }
 
 /** Clock error plus frame hold, or null while the clock error itself is unknown. */
