@@ -813,8 +813,16 @@ label.row.locked {
   }
 }
 
-/* Larger on computers, where there's room; the 44px tap area grows to fit them. */
+/*
+ * Larger on computers, where there's room; the 44px tap area grows to fit them. They also stand
+ * in a row, like the keys along the top of a desk clock, level with EXIT in full screen.
+ */
 @media (min-width: 900px) {
+  .corner {
+    flex-direction: row;
+    gap: 8px;
+  }
+
   .corner .corner-button,
   .exit-fullscreen {
     width: auto;
