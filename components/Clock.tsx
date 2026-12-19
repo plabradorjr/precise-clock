@@ -405,12 +405,16 @@ export default function Clock() {
         dateEl.setAttribute('aria-label', spoken);
         dateMeasured = false;
       }
-      // Its width in font sizes, from which the stylesheet sizes it. Everything in it is sized in
-      // font sizes, so this holds at any size. Only while it is shown: hidden, it measures 0.
+      // Its width in font sizes, from which the stylesheet sizes it. Only while it is shown: hidden,
+      // it has none. Measuring changes its size, so it must never be what sets off a measurement:
+      // the date would shake. Fonts space their letters a little differently at each size; three
+      // rounds, all before the next frame is drawn, settle that.
       if (dateEl && !dateMeasured && dateEl.getClientRects().length > 0) {
         dateMeasured = true;
-        const em = dateEl.offsetWidth / parseFloat(getComputedStyle(dateEl).fontSize);
-        mainRef.current?.style.setProperty('--date-em', em.toFixed(3));
+        for (let round = 0; round < 3; round++) {
+          const { width, fontSize } = getComputedStyle(dateEl);
+          mainRef.current?.style.setProperty('--date-em', (parseFloat(width) / parseFloat(fontSize)).toFixed(3));
+        }
       }
       setText(zoneRef.current, zoneLabel(zone, utc, offset));
 
@@ -534,9 +538,6 @@ export default function Clock() {
     window.addEventListener('online', onOnline);
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onResize);
-    // The room for the date also changes in full screen, where the exit button takes some.
-    const dateSize = new ResizeObserver(onResize);
-    dateSize.observe(headerRef.current!);
     const unsubscribe = engine.subscribe(() => refreshRef.current());
     engine.start();
     raf = requestAnimationFrame(frame);
@@ -551,7 +552,6 @@ export default function Clock() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
-      dateSize.disconnect();
     };
   }, []);
 
