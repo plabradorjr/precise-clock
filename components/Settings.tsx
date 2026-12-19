@@ -24,12 +24,11 @@ interface Props {
 
 /** Switches for the parts of the screen, in the order they appear on it. */
 const PART_LABELS: Record<Part, string> = {
-  accuracy: 'Accuracy',
   date: 'Date',
   zone: 'Time zone name',
   analog: 'Analog clock and Moon',
   digital: 'Digital clock',
-  sync: 'Last sync and device clock',
+  sync: 'Accuracy, last sync and device clock',
 };
 
 export default function Settings(p: Props) {

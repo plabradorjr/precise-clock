@@ -98,7 +98,6 @@ describe('prefs', () => {
 describe('shown parts', () => {
   it('starts with the digital clock alone', () => {
     expect(shownParts(DEFAULT_PREFS)).toEqual({
-      accuracy: false,
       date: false,
       zone: false,
       analog: false,
@@ -113,6 +112,14 @@ describe('shown parts', () => {
     expect(shown({ analog: true, digital: false })).toMatchObject({ analog: true, digital: false });
     expect(shown({ digital: false })).toMatchObject({ analog: false, digital: true });
     expect(shown({ analog: false, digital: false })).toMatchObject({ analog: false, digital: true });
+  });
+
+  it('keeps the sync readouts on for anyone who had the accuracy line on', () => {
+    const shown = (s: object) => shownParts(sanitizePrefs({ shown: s }));
+    expect(shown({ accuracy: true })).toMatchObject({ sync: true });
+    expect(shown({ accuracy: true, sync: false })).toMatchObject({ sync: true });
+    expect(shown({ accuracy: false, sync: true })).toMatchObject({ sync: true });
+    expect(shown({ accuracy: false })).toMatchObject({ sync: false });
   });
 });
 

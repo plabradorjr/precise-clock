@@ -9,12 +9,11 @@ export const LCD_COLORS = ['orange', 'red', 'green', 'orange-on-black', 'red-on-
 export type LcdColor = (typeof LCD_COLORS)[number];
 
 /** Parts of the screen that can be shown or hidden, top to bottom. */
-export const PARTS = ['accuracy', 'date', 'zone', 'analog', 'digital', 'sync'] as const;
+export const PARTS = ['date', 'zone', 'analog', 'digital', 'sync'] as const;
 export type Part = (typeof PARTS)[number];
 
 /** The first view is the digital clock alone; settings turn the rest on. */
 export const DEFAULT_SHOWN: Readonly<Record<Part, boolean>> = {
-  accuracy: false,
   date: false,
   zone: false,
   analog: false,
@@ -63,6 +62,8 @@ export function sanitizePrefs(v: unknown): Prefs {
   const s = o.shown && typeof o.shown === 'object' ? (o.shown as Record<string, unknown>) : {};
   const shown: Prefs['shown'] = {};
   for (const part of PARTS) if (typeof s[part] === 'boolean') shown[part] = s[part];
+  // The accuracy had a switch of its own before it joined the sync readouts: on, it keeps them on.
+  if (s.accuracy === true) shown.sync = true;
   const chosenColor = LCD_COLORS.find((c) => c === o.chosenColor) ?? null;
   return { tz, hour, wake: o.wake === true, chosenDecimals, chosenColor, shown };
 }

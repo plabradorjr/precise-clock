@@ -4,10 +4,12 @@
 export const DIGIT_WIDTH = 54;
 export const DIGIT_HEIGHT = 96;
 
+/** Segment thickness. */
+export const SEGMENT_THICKNESS = 13;
+
 const W = DIGIT_WIDTH;
 const H = DIGIT_HEIGHT;
-/** Segment thickness. */
-const T = 13;
+const T = SEGMENT_THICKNESS;
 /** Half the gap between neighbouring segments. */
 const G = 1.2;
 const MID = H / 2;

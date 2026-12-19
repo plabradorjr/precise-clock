@@ -25,8 +25,7 @@ import {
   savePrefs,
   type Prefs,
 } from '@/lib/prefs';
-import { GlassText } from '@/lib/glass';
-import { digitPath } from '@/lib/segments';
+import { DIGIT_HEIGHT, DIGIT_WIDTH, SEGMENT_THICKNESS, digitPath } from '@/lib/segments';
 import { DEFAULT_CONFIG, TimeSyncEngine, type Snapshot } from '@/lib/time-sync';
 import { cityName, formatUtcOffset, systemTimeZone, zoneAbbreviation, zoneOffsetMs } from '@/lib/tz';
 
@@ -36,18 +35,55 @@ const ORBIT = [
   [0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
 ] as const;
 
-/** "Tue" and "Dec 15, 2026" in the reader's language. */
-const dateFormats = new Map<string, [Intl.DateTimeFormat, Intl.DateTimeFormat]>();
-function formatDate(tz: string, utc: number): [weekday: string, date: string] {
+/** "Tue, Dec 15, 2026" in the reader's language and order, in parts. */
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function dateParts(tz: string, utc: number): Intl.DateTimeFormatPart[] {
   let f = dateFormats.get(tz);
   if (!f) {
-    f = [
-      new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: tz }),
-      new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz }),
-    ];
+    f = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: tz });
     dateFormats.set(tz, f);
   }
-  return [f[0].format(utc), f[1].format(utc)];
+  return f.formatToParts(utc);
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** From one digit to the next, with the gap the digital clock leaves between its own. */
+const DIGIT_STEP = DIGIT_WIDTH + 12;
+/** Height of the date's digits in font sizes: that of its capital letters. */
+const DATE_DIGIT_EM = 0.72;
+/** A 1 lights only the right edge of its cell; at the start of a number, the empty rest would read as a space. */
+const LEADING_ONE_TRIM = DIGIT_WIDTH - SEGMENT_THICKNESS - 2;
+
+/**
+ * The date in the look of the digital clock: numbers in its seven-segment digits, words in the
+ * capitals of its AM and PM (the stylesheet sets those, and the slant). Commas and spaces become an
+ * even gap; any other punctuation, as in "2026年12月18日", stays as written.
+ */
+function renderDate(el: HTMLElement, parts: Intl.DateTimeFormatPart[]): void {
+  el.replaceChildren(
+    ...parts.map((part): Element => {
+      if (/^[0-9]+$/.test(part.value)) {
+        const trim = part.value.startsWith('1') ? LEADING_ONE_TRIM : 0;
+        const width = part.value.length * DIGIT_STEP - (DIGIT_STEP - DIGIT_WIDTH) - trim;
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'date-digits');
+        svg.setAttribute('viewBox', `${trim} 0 ${width} ${DIGIT_HEIGHT}`);
+        svg.style.width = `${((width / DIGIT_HEIGHT) * DATE_DIGIT_EM).toFixed(3)}em`;
+        svg.style.height = `${DATE_DIGIT_EM}em`;
+        [...part.value].forEach((char, i) => {
+          const path = document.createElementNS(SVG_NS, 'path');
+          path.setAttribute('d', digitPath(char));
+          path.setAttribute('transform', `translate(${i * DIGIT_STEP} 0)`);
+          svg.append(path);
+        });
+        return svg;
+      }
+      const span = document.createElement('span');
+      if (part.type === 'literal' && /^[\s,]*$/.test(part.value)) span.className = 'date-gap';
+      else span.textContent = part.value;
+      return span;
+    }),
+  );
 }
 
 function zoneLabel(tz: string, utc: number, offset: number): string {
@@ -60,25 +96,36 @@ function statusLevel(s: Snapshot): 'ok' | 'warn' | 'bad' | 'idle' {
   return s.degraded || s.failures > 0 || (s.bound ?? 0) > 25 ? 'warn' : 'ok';
 }
 
+/** Labels of the strip at the bottom of the screen until the first sync; syncStats takes over. */
+const SYNC_LABELS = ['Atomic time', 'Last sync', 'Device clock'] as const;
+
 /**
- * The headline: what the time rests on right now, and how far off it can be.
- * It only speaks of atomic clocks while that holds: the server is in Vercel's data center, or
- * its clock has been checked against time servers.
+ * The strip at the bottom, as label and value. The first says what the time rests on and how far
+ * off it can be. It only speaks of atomic time while that holds: the server is in Vercel's data
+ * center, or its clock has been checked against time servers.
  */
-function sourceLine(s: Snapshot): [text: string, accuracy: string] {
-  if (!s.synced) return [s.failures > 0 ? 'Using your device’s clock' : 'Syncing…', ''];
-  if (s.degraded) return ['Re-syncing, using your device’s clock', ''];
+function syncStats(s: Snapshot): Array<[label: string, value: string]> {
+  if (!s.synced) {
+    const failed = s.failures > 0;
+    return [
+      ['Atomic time', failed ? 'unavailable' : 'syncing…'],
+      ['Last sync', failed ? 'failed, retrying' : '—'],
+      ['Device clock', failed ? 'in use' : '—'],
+    ];
+  }
+  if (s.degraded) {
+    return [
+      ['Atomic time', 're-syncing…'],
+      ['Last sync', '—'],
+      ['Device clock', 'in use'],
+    ];
+  }
   const atomic = s.server !== null && (s.server.region !== null || s.server.ntp !== null);
-  return [atomic ? 'Synced to atomic clock time' : 'Synced to the server’s clock', formatBound(s.bound ?? 0)];
-}
-
-/** Labels of the strip at the bottom of the screen; syncStats fills in the values. */
-const SYNC_LABELS = ['Last sync', 'Device clock'] as const;
-
-function syncStats(s: Snapshot): string[] {
-  if (!s.synced) return [s.failures > 0 ? 'failed, retrying' : 'syncing…', s.failures > 0 ? 'in use' : '—'];
-  if (s.degraded) return ['re-syncing…', 'in use'];
-  return [`${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`, deviceClockText(s.deviceOffset ?? 0)];
+  return [
+    [atomic ? 'Atomic time' : 'Server time', formatBound(s.bound ?? 0)],
+    ['Last sync', `${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`],
+    ['Device clock', deviceClockText(s.deviceOffset ?? 0)],
+  ];
 }
 
 function deviceClockText(offset: number): string {
@@ -241,13 +288,8 @@ export default function Clock() {
   const secondRef = useRef<SVGGElement>(null);
   const lcdRef = useRef<SVGSVGElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const weekdayRef = useRef<HTMLSpanElement>(null);
-  const dateRef = useRef<HTMLSpanElement>(null);
   const zoneRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
-  const labelRef = useRef<HTMLButtonElement>(null);
-  const sourceRef = useRef<HTMLSpanElement>(null);
-  const accuracyRef = useRef<HTMLSpanElement>(null);
   const statsRef = useRef<HTMLButtonElement>(null);
   const displayRowsRef = useRef<HTMLDivElement>(null);
   const syncRowsRef = useRef<HTMLDivElement>(null);
@@ -295,7 +337,7 @@ export default function Clock() {
     decimalsRef.current = decimals;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-    // Also when a part is shown again, so the headline is measured now rather than next second.
+    // Also when a part is shown again, so the date is measured now rather than next second.
   }, [tz, hour12, settingsOpen, decimals, hidden]);
 
   // Sync engine + render loop.
@@ -326,47 +368,40 @@ export default function Clock() {
     const digits = lcdRef.current?.querySelectorAll('.lit') ?? [];
     let shown = '';
     let shownMode = '';
-    let labelShape = '';
-    const glass = {
-      // The same lettering for both, so "Fri" is as bold as "Dec 18, 2026".
-      weekday: new GlassText(weekdayRef.current!, { weight: 500, outline: 0.06 }),
-      date: new GlassText(dateRef.current!, { weight: 500, outline: 0.06 }),
-    };
+    let dateShown = '';
+    let dateMeasured = false;
     let offset = 0;
     let live = false;
 
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
-      const [weekday, date] = formatDate(zone, utc);
-      // The stylesheet sizes the header from this, so it has to be set before drawing.
-      const dateEm = (glass.weekday.widthOf(weekday) + glass.date.widthOf(date)).toFixed(3);
-      mainRef.current?.style.setProperty('--date-em', dateEm);
-      glass.weekday.draw(weekday);
-      glass.date.draw(date);
-      headerRef.current?.setAttribute('aria-label', `${weekday}, ${date}`);
+      const parts = dateParts(zone, utc);
+      const dateText = parts.map((part) => part.value).join('');
+      const dateEl = headerRef.current;
+      if (dateEl && dateText !== dateShown) {
+        dateShown = dateText;
+        renderDate(dateEl, parts);
+        dateEl.setAttribute('aria-label', dateText);
+        dateMeasured = false;
+      }
+      // Its width in font sizes, from which the stylesheet sizes it. Everything in it is sized in
+      // font sizes, so this holds at any size. Only while it is shown: hidden, it measures 0.
+      if (dateEl && !dateMeasured && dateEl.getClientRects().length > 0) {
+        dateMeasured = true;
+        const em = dateEl.offsetWidth / parseFloat(getComputedStyle(dateEl).fontSize);
+        mainRef.current?.style.setProperty('--date-em', em.toFixed(3));
+      }
       setText(zoneRef.current, zoneLabel(zone, utc, offset));
 
       const s = engine.snapshot(perf);
       const f = frames.snapshot();
       if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
-      const [source, accuracy] = sourceLine(s);
-      setText(sourceRef.current, source);
-      setText(accuracyRef.current, accuracy);
-      // All digits are equally wide, so the width only changes with the wording or the length.
-      const label = labelRef.current;
-      const shape = source + accuracy.length;
-      // Only while it is shown: a hidden headline measures 0 wide.
-      if (label && shape !== labelShape && label.getClientRects().length > 0) {
-        labelShape = shape;
-        // Fonts space their letters differently at each size, and this changes the size; three
-        // rounds settle it.
-        for (let round = 0; round < 3; round++) {
-          const em = label.getBoundingClientRect().width / parseFloat(getComputedStyle(label).fontSize);
-          mainRef.current?.style.setProperty('--label-em', em.toFixed(3));
-        }
-      }
-      const stats = syncStats(s);
-      statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
+      const names = statsRef.current?.querySelectorAll('.stat-name');
+      const values = statsRef.current?.querySelectorAll('.stat-value');
+      syncStats(s).forEach(([label, value], i) => {
+        setText(names?.[i] ?? null, label);
+        setText(values?.[i] ?? null, value);
+      });
       if (settingsOpenRef.current) {
         if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
         if (syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
@@ -442,8 +477,7 @@ export default function Clock() {
     };
 
     const onResize = () => {
-      for (const line of Object.values(glass)) line.invalidate();
-      labelShape = '';
+      dateMeasured = false;
       refreshRef.current();
     };
     const onVisibility = () => {
@@ -540,23 +574,7 @@ export default function Clock() {
   return (
     <main ref={mainRef} className={`app${fullscreen ? ' fullscreen' : ''} ${hidden}`.trim()}>
       <header className="header">
-        <div className="headline">
-          <button
-            ref={labelRef}
-            type="button"
-            className="sync-source"
-            onClick={() => setAboutOpen(true)}
-            aria-haspopup="dialog"
-            title="How accurate this is (?)"
-          >
-            <span ref={dotRef} className="dot idle" />
-            <span ref={sourceRef}>Syncing…</span> <span ref={accuracyRef} />
-          </button>
-        </div>
-        <div ref={headerRef} className="date" role="img" aria-label="Date">
-          <span ref={weekdayRef} className="glass" />
-          <span ref={dateRef} className="glass" />
-        </div>
+        <div ref={headerRef} className="date" role="img" aria-label="Date" />
       </header>
 
       <button
@@ -600,9 +618,13 @@ export default function Clock() {
         aria-haspopup="dialog"
         title="Details (I)"
       >
-        {SYNC_LABELS.map((label) => (
+        {SYNC_LABELS.map((label, i) => (
           <span key={label} className="stat">
-            <span className="stat-label">{label}</span>{' '}
+            <span className="stat-label">
+              {/* Green, amber or red: how the sync stands, beside the accuracy. */}
+              {i === 0 && <span ref={dotRef} className="dot idle" />}
+              <span className="stat-name">{label}</span>
+            </span>{' '}
             <span className="stat-value">—</span>
           </span>
         ))}

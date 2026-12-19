@@ -41,8 +41,8 @@ const WORKFLOW = ` Cloudflare and NTP Pool time servers
 +-----------------+ +------------------+
          |                   |
          v                   v
- hands and digits,  the line at the top,
- every frame        each second`;
+ hands and digits,  the strip at the
+ every frame        bottom, each second`;
 
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
 export default function About({ heading: H }: Props) {
@@ -111,7 +111,7 @@ export default function About({ heading: H }: Props) {
       </ol>
       <pre
         role="img"
-        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the top."
+        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the bottom."
       >
         {WORKFLOW}
       </pre>

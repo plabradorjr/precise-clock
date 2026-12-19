@@ -2,7 +2,7 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add a headline with the live accuracy, the date in glass lettering, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled sync stats at the bottom. Next.js 16 (App Router), built for Vercel.
+It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add the date in the clock's segment digits and capitals, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled readouts at the bottom: the live accuracy, the last sync and your device clock's error. Next.js 16 (App Router), built for Vercel.
 
 - **Tap SETTINGS** at the top right (or the stats at the bottom, or press `I`) for settings: what to show, time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Settings → Show** turns each part of the screen on or off. One of the two clocks always stays on. Without the analog clock, the digital one is drawn larger in the middle.
@@ -15,12 +15,11 @@ It opens as an orange seven-segment LCD with tenths of a second, by itself. Sett
 
 ## What the figures mean
 
-The headline says what the time rests on, such as "Synced to atomic clock time ±13 ms". The ± is the furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*). It grows slowly between syncs. The dot is green up to ±25 ms. The atomic clocks are those behind the data center's time service and the NTP servers that check it. Before the first sync, after sleep, or if the server can't be reached, the line says so instead. Click it to open the About panel.
-
-The stats at the bottom, when shown:
+The readouts at the bottom, when shown (*Settings → Show → Accuracy, last sync and device clock*):
 
 | Label | Example | Meaning |
 | --- | --- | --- |
+| **Atomic time** | ±13 ms | The furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*), and it grows slowly between syncs. The dot beside it is green up to ±25 ms. The atomic clocks are those behind the data center's time service and the NTP servers that check it; if neither vouches for the server's clock, the label reads **Server time**. Before the first sync, after sleep, or if the server can't be reached, it says so instead. |
 | **Last sync** | 12s ago | When the last sync finished. Syncs run every 60 s while the tab is visible. |
 | **Device clock** | 1 ms slow | How far off your device's own clock is. "In use" means the clock is running on it until the next sync succeeds. |
 
@@ -72,8 +71,8 @@ It is dimmed so that the hands stay readable at full moon, and redrawn every 10 
 +-----------------+ +------------------+
          |                   |
          v                   v
- hands and digits,  the line at the top,
- every frame        each second
+ hands and digits,  the strip at the
+ every frame        bottom, each second
 ```
 
 The clock corrects only what it shows; a web page can't set the device's own clock. Each new sync replaces the last correction at once. If a sync fails, the last good correction stays in use while it tries again, after 2 seconds at first and up to a minute later.
@@ -143,7 +142,6 @@ lib/time-sync.ts          sync engine (framework-free)
 lib/interval.ts           Marzullo interval fusion
 lib/browser.ts            HTTP exchange with Resource Timing
 lib/segments.ts           seven-segment digit shapes
-lib/glass.ts              glass lettering of the date
 lib/moon.ts               phase of the Moon and its shading
 lib/frame-stats.ts        frame rate, missed frames, hand accuracy
 lib/server/               high-resolution clock, SNTP client, NTP state

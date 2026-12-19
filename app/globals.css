@@ -71,16 +71,15 @@ button {
   transition: transform 6s ease-in-out;
 }
 
-/* ---------- Header: headline and date ---------- */
+/* ---------- Header: the date ---------- */
 
 /*
- * The headline and the date are exactly as wide as each other: --top-width, a share of the
- * digital clock. Their own widths in font sizes, --label-em and --date-em, come from Clock.tsx;
- * 0.3 is the space after the weekday.
+ * The date is --top-width wide, a share of the digital clock. Its own width in font sizes,
+ * --date-em, comes from Clock.tsx.
  */
 .header {
   --top-width: 60cqw;
-  --date-size: calc(var(--top-width) / (var(--date-em, 8) + 0.3));
+  --date-size: calc(var(--top-width) / var(--date-em, 8));
   flex: none;
   align-self: center;
   container-type: inline-size;
@@ -89,8 +88,8 @@ button {
 }
 
 /*
- * Wider on phones, where the headline would get too small to read. Not with the analog clock,
- * which lifts the header to the top, beside the Settings and About keys.
+ * Wider on phones, where the date would get too small to read. Not with the analog clock, which
+ * lifts the header to the top, beside the Settings and About keys.
  */
 @media (max-width: 600px) {
   .no-analog .header {
@@ -98,58 +97,32 @@ button {
   }
 }
 
-.headline {
-  text-align: center;
-}
-
-/* Short messages such as "Syncing…" keep the usual size instead of being stretched. */
-.sync-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  font-size: calc(var(--top-width) / max(15, var(--label-em, 16.2)));
-  /* Light, like the small labels around it look at their size. */
-  font-weight: 300;
-  /* Large but quiet, so that the date below it stands out more. */
-  color: rgb(236 236 236 / 0.4);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.sync-source > :empty:not(.dot) {
-  display: none;
-}
-
-.sync-source:hover {
-  color: var(--fg);
-}
-
-.sync-source .dot {
-  width: 0.3em;
-  height: 0.3em;
-  opacity: 0.8;
-}
-
+/*
+ * The date in the look of the digital clock: its numbers in seven-segment digits (drawn by
+ * Clock.tsx, as tall as the capitals), its words in the bold capitals of the AM and PM, and the
+ * whole line slanted 5° like the display. Only as wide as its content, which Clock.tsx measures.
+ */
 .date {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3em;
-  /* Below, room for the tail of the comma, which hangs below the letters. */
-  margin: 0.3em 0 0.2em;
+  align-items: baseline;
+  width: fit-content;
+  margin: 0.28em auto 0.22em;
   font-size: var(--date-size);
+  font-weight: 700;
+  line-height: 1;
+  color: #e8e3dc;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-5deg);
 }
 
-.glass {
-  display: block;
+.date-digits {
   flex: none;
+  fill: currentColor;
 }
 
-.glass canvas {
-  display: block;
-  max-width: none;
+.date-gap {
+  width: 0.3em;
 }
 
 .dial {
@@ -472,9 +445,9 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fixed widths keep the strip still while the numbers change. */
+/* Fixed widths keep the strip still while the numbers change; three fit across a phone. */
 .stat {
-  width: 124px;
+  width: min(124px, 31vw);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -482,6 +455,9 @@ button {
 }
 
 .stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--muted);
 }
 
@@ -533,9 +509,7 @@ button {
 
 /* ---------- Parts turned off in settings ---------- */
 
-.no-accuracy .headline,
-.no-date .date,
-.no-accuracy.no-date .header,
+.no-date .header,
 .no-zone .zone,
 .no-analog .dial,
 .no-digital .readout,
@@ -550,7 +524,7 @@ button {
   gap: clamp(6px, 2.5dvh, 24px);
 }
 
-/* The headline and the date don't grow with it. */
+/* The date doesn't grow with it. */
 .no-analog .header {
   width: min(var(--lcd-width), 900px);
 }
@@ -814,7 +788,7 @@ label.row.locked {
   min-width: 7.8em;
 }
 
-/* Smaller on phones, where the headline and the date come close to them. */
+/* Smaller on phones, where the date comes close to them. */
 @media (max-width: 600px) {
   .key {
     min-width: 38px;
@@ -823,7 +797,7 @@ label.row.locked {
     letter-spacing: 0.1em;
   }
 
-  /* Beside the keys, the headline and the date leave room for them. */
+  /* Beside the keys, the date leaves room for them. */
   .app:not(.no-analog) .header {
     --top-width: 58cqw;
   }
