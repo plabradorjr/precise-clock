@@ -155,10 +155,11 @@ export default function About({ heading: H }: Props) {
       </p>
 
       <p>
-        No ads, tracking or cookies.{" "}
+        No ads, tracking or cookies. The code is open source:{" "}
         <a href={REPO_URL} target="_blank" rel="noopener">
-          Read the code on GitHub
+          read it on GitHub
         </a>
+        .
       </p>
     </div>
   );

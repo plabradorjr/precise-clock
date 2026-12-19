@@ -27,7 +27,6 @@ import {
 } from '@/lib/prefs';
 import { GlassText } from '@/lib/glass';
 import { digitPath } from '@/lib/segments';
-import { REPO_URL } from '@/lib/site';
 import { DEFAULT_CONFIG, TimeSyncEngine, type Snapshot } from '@/lib/time-sync';
 import { cityName, formatUtcOffset, systemTimeZone, zoneAbbreviation, zoneOffsetMs } from '@/lib/tz';
 
@@ -329,7 +328,8 @@ export default function Clock() {
     let shownMode = '';
     let labelShape = '';
     const glass = {
-      weekday: new GlassText(weekdayRef.current!, { weight: 400, outline: 0.052 }),
+      // The same lettering for both, so "Fri" is as bold as "Dec 18, 2026".
+      weekday: new GlassText(weekdayRef.current!, { weight: 500, outline: 0.06 }),
       date: new GlassText(dateRef.current!, { weight: 500, outline: 0.06 }),
     };
     let offset = 0;
@@ -632,10 +632,7 @@ export default function Clock() {
           aria-label="Settings"
           title="Settings (I)"
         >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
+          <span className="key">Set</span>
         </button>
         <Link
           href="/about"
@@ -648,19 +645,12 @@ export default function Clock() {
             setAboutOpen(true);
           }}
           aria-haspopup="dialog"
-          aria-label="About this clock and its accuracy"
+          aria-label="Info about this clock and its accuracy"
           title="About (?)"
         >
-          <svg className="question" viewBox="0 0 24 24" aria-hidden>
-            <path d="M6.6 8.4C6.5 4.9 8.9 2.6 12.3 2.6c3.3 0 5.6 2 5.6 4.9 0 2.3-1.2 3.6-2.8 4.8-1.5 1.1-2.2 1.9-2.3 3.8 0 .4-.3.7-.7.7s-.7-.3-.7-.7c0-2.6 1-3.8 2.3-5 1.2-1.1 1.8-2.1 1.8-3.7 0-2-1.3-3.4-3.3-3.4-1.7 0-2.9.9-3 2.1-.1.7.6 1 .6 2 0 .9-.7 1.6-1.6 1.6-1 0-1.6-.6-1.6-1.3z" />
-            <circle cx="12.1" cy="20" r="1.5" />
-          </svg>
+          <span className="key">Info</span>
         </Link>
       </nav>
-
-      <a className="source" href={REPO_URL} target="_blank" rel="noopener">
-        Open source
-      </a>
 
       <Settings
         open={settingsOpen}
