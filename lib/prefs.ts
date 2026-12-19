@@ -10,8 +10,6 @@ export interface Prefs {
   hour: HourMode;
   /** Keep the screen awake while the clock is visible. */
   wake: boolean;
-  /** Show frame rate, missed frames and hand accuracy at the bottom of the screen. */
-  showStats: boolean;
   /**
    * Digits after the seconds on the digital clock, 0 (whole seconds) to MAX_DECIMALS, once − or +
    * has been pressed; until then null, which follows DEFAULT_DECIMALS. Earlier versions saved the
@@ -29,7 +27,6 @@ export const DEFAULT_PREFS: Prefs = {
   tz: 'auto',
   hour: 'auto',
   wake: false,
-  showStats: true,
   chosenDecimals: null,
 };
 
@@ -39,7 +36,7 @@ export function sanitizePrefs(v: unknown): Prefs {
   const hour = o.hour === '12' || o.hour === '24' ? o.hour : 'auto';
   const d = o.chosenDecimals;
   const chosenDecimals = Number.isInteger(d) && (d as number) >= 0 && (d as number) <= MAX_DECIMALS ? (d as number) : null;
-  return { tz, hour, wake: o.wake === true, showStats: o.showStats !== false, chosenDecimals };
+  return { tz, hour, wake: o.wake === true, chosenDecimals };
 }
 
 /** Digits to show after the seconds. */

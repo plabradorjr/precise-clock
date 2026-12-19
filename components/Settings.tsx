@@ -59,10 +59,6 @@ export default function Settings(p: Props) {
             <input type="checkbox" checked={prefs.wake} onChange={(e) => p.onChange({ wake: e.target.checked })} />
           </label>
         )}
-        <label className="row">
-          <span>Show frame stats at the bottom</span>
-          <input type="checkbox" checked={prefs.showStats} onChange={(e) => p.onChange({ showStats: e.target.checked })} />
-        </label>
         {p.fullscreenSupported && (
           <button type="button" className="row" onClick={p.onFullscreen}>
             <span>Full screen</span>

@@ -66,18 +66,16 @@ describe('labels', () => {
 
 describe('prefs', () => {
   it('sanitises stored values', () => {
-    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, showStats: false, chosenDecimals: 0 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, chosenDecimals: 0 })).toEqual({
       tz: 'Asia/Tokyo',
       hour: '24',
       wake: true,
-      showStats: false,
       chosenDecimals: 0,
     });
-    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', showStats: 0, chosenDecimals: 4 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', chosenDecimals: 4 })).toEqual({
       tz: 'auto',
       hour: 'auto',
       wake: false,
-      showStats: true,
       chosenDecimals: null,
     });
     expect(sanitizePrefs(null).tz).toBe('auto');

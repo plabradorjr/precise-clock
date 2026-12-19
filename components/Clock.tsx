@@ -69,24 +69,13 @@ function sourceLine(s: Snapshot): [text: string, accuracy: string] {
   return [atomic ? 'Synced to atomic clock time' : 'Synced to the server’s clock', formatBound(s.bound ?? 0)];
 }
 
-/** Labels of the strip at the bottom of the screen; syncStats and frameStats fill in the values. */
+/** Labels of the strip at the bottom of the screen; syncStats fills in the values. */
 const SYNC_LABELS = ['Last sync', 'Device clock'] as const;
-const FRAME_LABELS = ['Frame rate', 'Missed frames', 'Hand accuracy'] as const;
 
 function syncStats(s: Snapshot): string[] {
   if (!s.synced) return [s.failures > 0 ? 'failed, retrying' : 'syncing…', s.failures > 0 ? 'in use' : '—'];
   if (s.degraded) return ['re-syncing…', 'in use'];
   return [`${formatAgo(s.ageMs ?? 0)}${s.failures > 0 ? ', retrying' : ''}`, deviceClockText(s.deviceOffset ?? 0)];
-}
-
-function frameStats(f: FrameSnapshot | null, s: Snapshot): string[] {
-  if (!f) return ['measuring…', '—', '—'];
-  const err = handError(f, s);
-  return [
-    `${f.fps.toFixed(1)} fps`,
-    `${f.missed} of ${f.refreshes}`,
-    err === null ? 'unknown' : `within ${err.toFixed(1)} ms`,
-  ];
 }
 
 function deviceClockText(offset: number): string {
@@ -297,7 +286,7 @@ export default function Clock() {
     decimalsRef.current = decimals;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, prefs.showStats, decimals]);
+  }, [tz, hour12, settingsOpen, decimals]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -364,7 +353,7 @@ export default function Clock() {
           mainRef.current?.style.setProperty('--label-em', em.toFixed(3));
         }
       }
-      const stats = [...syncStats(s), ...frameStats(f, s)];
+      const stats = syncStats(s);
       statsRef.current?.querySelectorAll('.stat-value').forEach((el, i) => setText(el, stats[i]));
       if (settingsOpenRef.current) {
         if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
@@ -587,7 +576,7 @@ export default function Clock() {
         aria-haspopup="dialog"
         title="Details (I)"
       >
-        {[...SYNC_LABELS, ...(prefs.showStats ? FRAME_LABELS : [])].map((label) => (
+        {SYNC_LABELS.map((label) => (
           <span key={label} className="stat">
             <span className="stat-label">{label}</span>{' '}
             <span className="stat-value">—</span>

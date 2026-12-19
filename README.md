@@ -2,7 +2,7 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, a headline with the live accuracy, the date in glass lettering, the Moon in its current phase as the face of the analog clock, and labelled sync and frame-rate stats at the bottom. Next.js 16 (App Router), built for Vercel.
+Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, a headline with the live accuracy, the date in glass lettering, the Moon in its current phase as the face of the analog clock, and labelled sync stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
 - **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
@@ -21,11 +21,8 @@ The stats at the bottom:
 | --- | --- | --- |
 | **Last sync** | 12s ago | When the last sync finished. Syncs run every 60 s while the tab is visible. |
 | **Device clock** | 1 ms slow | How far off your device's own clock is. "In use" means the clock is running on it until the next sync succeeds. |
-| **Frame rate** | 60.0 fps | Frames drawn in the last second. |
-| **Missed frames** | 0 of 600 | Screen refreshes in the last 10 s that passed without a new frame. |
-| **Hand accuracy** | within 17.4 ms | The furthest the analog hands were from true time in the last 10 s. |
 
-The last three can be hidden in settings.
+Frame rate, missed frames and hand accuracy are in settings, under *Analog accuracy*.
 
 ## Analog accuracy
 
