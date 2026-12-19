@@ -75,11 +75,13 @@ button {
 
 .app {
   --lcd-width: min(100%, 62dvh, 900px);
+  /* Height of the line the keys have to themselves, where the date would otherwise meet them. */
+  --key-line: 0px;
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: max(var(--safe-top), 10px) max(env(safe-area-inset-right), 12px)
+  padding: calc(max(var(--safe-top), 10px) + var(--key-line)) max(env(safe-area-inset-right), 12px)
     max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 12px);
   transform: translate(var(--shift-x, 0px), var(--shift-y, 0px));
   transition: transform 6s ease-in-out;
@@ -101,12 +103,9 @@ button {
   padding: 2px 0 4px;
 }
 
-/*
- * Wider on phones, where the date would get too small to read. Not with the analog clock, which
- * lifts the header to the top, beside the Settings and About keys.
- */
+/* Wider on phones, where the date would get too small to read. */
 @media (max-width: 600px) {
-  .no-analog .header {
+  .header {
     --top-width: 75cqw;
   }
 }
@@ -485,12 +484,14 @@ button {
   .app:not(.no-analog, .no-digital) {
     display: grid;
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-    grid-template-rows: auto auto 1fr auto;
+    /* The line of the keys is only in this column, so the dial keeps the full height. */
+    grid-template-rows: var(--key-line) auto auto 1fr auto;
     column-gap: 2vw;
+    padding-top: max(var(--safe-top), 10px);
   }
 
   .dial {
-    grid-area: 1 / 1 / 5 / 2;
+    grid-area: 1 / 1 / 6 / 2;
     padding: 4px;
   }
 
@@ -501,22 +502,24 @@ button {
     grid-column: 2;
   }
 
-  /* With the zone below it, as tall as the corner buttons, which the digital clock would otherwise touch. */
   .header {
+    grid-row: 2;
     justify-self: center;
-    min-height: 62px;
     padding: 0;
   }
 
   .zone {
+    grid-row: 3;
     justify-self: center;
   }
 
   .readout {
+    grid-row: 4;
     justify-content: center;
   }
 
   .stats {
+    grid-row: 5;
     margin-top: 0;
   }
 }
@@ -541,6 +544,24 @@ button {
 /* The date doesn't grow with it. */
 .no-analog .header {
   width: min(var(--lcd-width), 900px);
+}
+
+/*
+ * The analog clock lifts the date and the time zone to the top, where on a small screen they would
+ * meet the keys: those get a line of their own. Elsewhere there is room beside them.
+ */
+@media (max-width: 899px), (max-height: 480px) and (orientation: landscape) {
+  .app:not(.no-analog):not(.no-date.no-zone) {
+    --key-line: 36px;
+  }
+}
+
+/* On short, wide screens the digital clock alone reaches that high too, and makes room for it. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .app.no-analog:not(.no-date.no-zone) {
+    --key-line: 36px;
+    --lcd-width: min(100%, 130dvh);
+  }
 }
 
 .dot {
@@ -602,7 +623,7 @@ button {
   top: max(var(--safe-top), 8px);
   right: max(env(safe-area-inset-right), 8px);
   display: flex;
-  flex-direction: column;
+  gap: 8px;
 }
 
 .corner-button {
@@ -725,9 +746,8 @@ label.row.locked {
 
 /*
  * Settings, About and, in full screen, Exit as the keys on top of a Casio desk clock: small keys of
- * the same dark resin as the case of the digital clock, with their names printed on them. Each
- * stays a 44px square for tapping, with the key at its outer edge, so it takes no more room than an
- * icon did.
+ * the same dark resin as the case of the digital clock, with their names printed on them, in a row
+ * along the top. Each can be tapped anywhere in the 44px around its height.
  */
 .corner .corner-button {
   width: auto;
@@ -763,47 +783,15 @@ label.row.locked {
   color: #fff;
 }
 
-/* Stacked, Settings and About are as wide as each other, like a column of keys. */
-.corner .key {
-  min-width: 7.8em;
-}
-
-/* Smaller on phones, where the date comes close to them. */
-@media (max-width: 600px) {
-  .key {
-    min-width: 38px;
-    padding-left: calc(6px + 0.1em);
-    font-size: 8px;
-    letter-spacing: 0.1em;
-  }
-
-  /* Beside the keys, the date leaves room for them. */
-  .app:not(.no-analog) .header {
-    --top-width: 58cqw;
-  }
-}
-
-/*
- * Larger on computers, where there's room; the 44px tap area grows to fit them. They also stand
- * in a row, like the keys along the top of a desk clock, level with EXIT in full screen.
- */
+/* Larger on computers, where there's room; the 44px tap area grows to fit them. */
 @media (min-width: 900px) {
-  .corner {
-    flex-direction: row;
-    gap: 8px;
-  }
-
   .exit-fullscreen {
     width: auto;
     min-width: 44px;
   }
 
-  .key,
-  .corner .key {
-    min-width: 62px;
-  }
-
   .key {
+    min-width: 62px;
     padding: 6px 10px 5px calc(10px + 0.12em);
     border-radius: 7px;
     font-size: 12px;
