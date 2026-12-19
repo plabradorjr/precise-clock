@@ -813,6 +813,22 @@ label.row.locked {
   }
 }
 
+/* Larger on computers, where there's room; the 44px tap area grows to fit them. */
+@media (min-width: 900px) {
+  .corner .corner-button,
+  .exit-fullscreen {
+    width: auto;
+    min-width: 44px;
+  }
+
+  .key {
+    min-width: 62px;
+    padding: 6px 10px 5px calc(10px + 0.12em);
+    border-radius: 7px;
+    font-size: 12px;
+  }
+}
+
 /* Pressed into the case. */
 .corner-button:active .key {
   transform: translateY(1px);

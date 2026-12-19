@@ -1,4 +1,4 @@
-import { ACCURACY_DOC_URL, COMPARISON_DOC_URL, HOW_IT_WORKS_URL, MOON_MAP_URL, REPO_URL } from '@/lib/site';
+import { ACCURACY_DOC_URL, HOW_IT_WORKS_URL, MOON_MAP_URL, REPO_URL } from '@/lib/site';
 
 interface Props {
   /** Level of the section headings: h2 on the page, h3 inside the panel. */
@@ -48,21 +48,6 @@ const WORKFLOW = ` Cloudflare and NTP Pool time servers
 export default function About({ heading: H }: Props) {
   return (
     <div className="about">
-      <H>How accurate is it?</H>
-      <p>
-        During{" "}
-        <a href={COMPARISON_DOC_URL} target="_blank" rel="noopener">
-          our small test
-        </a>
-        , this online clock was more accurate than time.gov, time.is, and
-        clock.zone.
-      </p>
-      <p>
-        <strong>Off by 1 to 5 milliseconds in our tests.</strong> The ± on the
-        clock is the most it could be off. It grows with your distance from our
-        server in Ohio. Your screen can add up to 17 ms more.
-      </p>
-
       <H>Not your device’s clock</H>
       <p>
         Many online clocks just show your computer’s or phone’s own time, so
