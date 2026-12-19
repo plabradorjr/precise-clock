@@ -14,6 +14,20 @@
   --warn: #f2a93b;
   --bad: #ff5b4f;
   color-scheme: dark;
+  /* Room at the top for the status bar, the notch or the Dynamic Island. */
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+/*
+ * Added to the Home Screen, iPhones since iOS 26.1 can report no room at all while the page still
+ * runs under the status bar and the Dynamic Island, which then cut off the keys at the top. So in
+ * that mode, upright, keep at least as much clear as those take up.
+ */
+@media (display-mode: standalone) and (orientation: portrait),
+  (display-mode: fullscreen) and (orientation: portrait) {
+  :root {
+    --safe-top: max(env(safe-area-inset-top, 0px), 48px);
+  }
 }
 
 *,
@@ -65,7 +79,7 @@ button {
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 12px)
+  padding: max(var(--safe-top), 10px) max(env(safe-area-inset-right), 12px)
     max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 12px);
   transform: translate(var(--shift-x, 0px), var(--shift-y, 0px));
   transition: transform 6s ease-in-out;
@@ -585,7 +599,7 @@ button {
 
 .corner {
   position: absolute;
-  top: max(env(safe-area-inset-top), 8px);
+  top: max(var(--safe-top), 8px);
   right: max(env(safe-area-inset-right), 8px);
   display: flex;
   flex-direction: column;
@@ -602,47 +616,13 @@ button {
 /* Opposite the other keys, and only there in full screen. */
 .exit-fullscreen {
   position: absolute;
-  top: max(env(safe-area-inset-top), 8px);
+  top: max(var(--safe-top), 8px);
   left: max(env(safe-area-inset-left), 8px);
   justify-items: start;
 }
 
 .corner-button:hover {
   color: var(--fg);
-}
-
-/* A side panel with a light, unblurred backdrop: the clock stays visible, and blurring it
-   on every frame would slow down the frame rate being measured. */
-dialog.panel {
-  width: min(400px, 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0 0 0 auto;
-  padding: 0;
-  border: 0;
-  color: var(--fg);
-  background: var(--sheet);
-  box-shadow: 0 0 60px rgb(0 0 0 / 0.25);
-  overflow: hidden;
-}
-
-dialog.panel[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-dialog.panel::backdrop {
-  background: rgb(0 0 0 / 0.12);
-}
-
-@media (max-width: 640px) {
-  dialog.panel {
-    width: 100vw;
-    height: 62dvh;
-    margin: auto 0 0;
-    border-radius: 18px 18px 0 0;
-  }
 }
 
 .panel-head {
@@ -912,7 +892,7 @@ label.row.locked {
 .about-page {
   height: 100dvh;
   overflow-y: auto;
-  padding: max(env(safe-area-inset-top), 24px) max(env(safe-area-inset-right), 20px)
+  padding: max(var(--safe-top), 24px) max(env(safe-area-inset-right), 20px)
     max(env(safe-area-inset-bottom), 48px) max(env(safe-area-inset-left), 20px);
 }
 
@@ -947,7 +927,7 @@ label.row.locked {
   white-space: nowrap;
 }
 
-/* ---------- Zone sheet ---------- */
+/* ---------- Sheets: the zone picker, Settings and About ---------- */
 
 dialog.sheet {
   width: min(560px, calc(100vw - 32px));

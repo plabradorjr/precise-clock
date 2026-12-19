@@ -9,7 +9,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** Side panel (bottom sheet on phones) that leaves the clock visible. */
+/** Settings and About: in the middle over a blurred clock, like the zone picker (a tall sheet on phones). */
 export default function Panel({ open, title, onClose, children }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -24,7 +24,7 @@ export default function Panel({ open, title, onClose, children }: Props) {
   return (
     <dialog
       ref={dialogRef}
-      className="panel"
+      className="sheet panel"
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {

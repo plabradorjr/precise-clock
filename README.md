@@ -2,7 +2,7 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add the date in the clock's segment digits and capitals, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled readouts at the bottom: the live accuracy, the last sync and your device clock's error. Next.js 16 (App Router), built for Vercel.
+It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add the date, as SATURDAY DEC 19 2026 in the clock's segment digits and capitals, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled readouts at the bottom: the live accuracy, the last sync and your device clock's error. Next.js 16 (App Router), built for Vercel.
 
 - **Tap SETTINGS** at the top right (or the stats at the bottom, or press `I`) for settings: what to show, time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Settings → Show** turns each part of the screen on or off. One of the two clocks always stays on. Without the analog clock, the digital one is drawn larger in the middle.

@@ -35,15 +35,29 @@ const ORBIT = [
   [0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
 ] as const;
 
-/** "Tue, Dec 15, 2026" in the reader's language and order, in parts. */
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function dateParts(tz: string, utc: number): Intl.DateTimeFormatPart[] {
+/**
+ * The date as weekday, month, day and year ("Tuesday", "Dec", "15", "2026"), each in the
+ * reader's language, and the whole date as it is said ("Tuesday, December 15, 2026"), for screen
+ * readers.
+ */
+const dateFormats = new Map<string, Intl.DateTimeFormat[]>();
+function datePieces(tz: string, utc: number): [pieces: string[], spoken: string] {
   let f = dateFormats.get(tz);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: tz });
+    f = [
+      ...(['weekday', 'month', 'day', 'year'] as const).map(
+        (unit) =>
+          new Intl.DateTimeFormat(undefined, {
+            // The weekday in full, the month short.
+            [unit]: unit === 'weekday' ? 'long' : unit === 'month' ? 'short' : 'numeric',
+            timeZone: tz,
+          }),
+      ),
+      new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: tz }),
+    ];
     dateFormats.set(tz, f);
   }
-  return f.formatToParts(utc);
+  return [f.slice(0, 4).map((format) => format.format(utc)), f[4].format(utc)];
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -54,34 +68,42 @@ const DATE_DIGIT_EM = 0.72;
 /** A 1 lights only the right edge of its cell; at the start of a number, the empty rest would read as a space. */
 const LEADING_ONE_TRIM = DIGIT_WIDTH - SEGMENT_THICKNESS - 2;
 
+/** A run of digits in the digital clock's seven segments, as tall as the date's capitals. */
+function segmentDigits(digits: string): SVGSVGElement {
+  const trim = digits.startsWith('1') ? LEADING_ONE_TRIM : 0;
+  const width = digits.length * DIGIT_STEP - (DIGIT_STEP - DIGIT_WIDTH) - trim;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'date-digits');
+  svg.setAttribute('viewBox', `${trim} 0 ${width} ${DIGIT_HEIGHT}`);
+  svg.style.width = `${((width / DIGIT_HEIGHT) * DATE_DIGIT_EM).toFixed(3)}em`;
+  svg.style.height = `${DATE_DIGIT_EM}em`;
+  [...digits].forEach((char, i) => {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', digitPath(char));
+    path.setAttribute('transform', `translate(${i * DIGIT_STEP} 0)`);
+    svg.append(path);
+  });
+  return svg;
+}
+
 /**
- * The date in the look of the digital clock: numbers in its seven-segment digits, words in the
- * capitals of its AM and PM (the stylesheet sets those, and the slant). Commas and spaces become an
- * even gap; any other punctuation, as in "2026年12月18日", stays as written.
+ * The date in the look of the digital clock, as "TUESDAY DEC 15 2026": numbers in its
+ * seven-segment digits, words in the capitals of its AM and PM (the stylesheet sets those, and the
+ * slant), and an even gap between the pieces. Words around numbers, as in "15日", stay beside them.
  */
-function renderDate(el: HTMLElement, parts: Intl.DateTimeFormatPart[]): void {
+function renderDate(el: HTMLElement, pieces: string[]): void {
   el.replaceChildren(
-    ...parts.map((part): Element => {
-      if (/^[0-9]+$/.test(part.value)) {
-        const trim = part.value.startsWith('1') ? LEADING_ONE_TRIM : 0;
-        const width = part.value.length * DIGIT_STEP - (DIGIT_STEP - DIGIT_WIDTH) - trim;
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('class', 'date-digits');
-        svg.setAttribute('viewBox', `${trim} 0 ${width} ${DIGIT_HEIGHT}`);
-        svg.style.width = `${((width / DIGIT_HEIGHT) * DATE_DIGIT_EM).toFixed(3)}em`;
-        svg.style.height = `${DATE_DIGIT_EM}em`;
-        [...part.value].forEach((char, i) => {
-          const path = document.createElementNS(SVG_NS, 'path');
-          path.setAttribute('d', digitPath(char));
-          path.setAttribute('transform', `translate(${i * DIGIT_STEP} 0)`);
-          svg.append(path);
-        });
-        return svg;
-      }
-      const span = document.createElement('span');
-      if (part.type === 'literal' && /^[\s,]*$/.test(part.value)) span.className = 'date-gap';
-      else span.textContent = part.value;
-      return span;
+    ...pieces.flatMap((piece, i) => {
+      const gap = document.createElement('span');
+      gap.className = 'date-gap';
+      const runs = piece.split(/([0-9]+)/).filter(Boolean);
+      const shown = runs.map((run): Element => {
+        if (/^[0-9]+$/.test(run)) return segmentDigits(run);
+        const span = document.createElement('span');
+        span.textContent = run;
+        return span;
+      });
+      return i === 0 ? shown : [gap, ...shown];
     }),
   );
 }
@@ -375,13 +397,12 @@ export default function Clock() {
 
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
-      const parts = dateParts(zone, utc);
-      const dateText = parts.map((part) => part.value).join('');
+      const [pieces, spoken] = datePieces(zone, utc);
       const dateEl = headerRef.current;
-      if (dateEl && dateText !== dateShown) {
-        dateShown = dateText;
-        renderDate(dateEl, parts);
-        dateEl.setAttribute('aria-label', dateText);
+      if (dateEl && spoken !== dateShown) {
+        dateShown = spoken;
+        renderDate(dateEl, pieces);
+        dateEl.setAttribute('aria-label', spoken);
         dateMeasured = false;
       }
       // Its width in font sizes, from which the stylesheet sizes it. Everything in it is sized in
