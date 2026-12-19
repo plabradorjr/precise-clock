@@ -629,7 +629,7 @@ export default function Clock() {
           aria-label="Settings"
           title="Settings (I)"
         >
-          <span className="key">Set</span>
+          <span className="key">Settings</span>
         </button>
         <Link
           href="/about"
@@ -642,10 +642,10 @@ export default function Clock() {
             setAboutOpen(true);
           }}
           aria-haspopup="dialog"
-          aria-label="Info about this clock and its accuracy"
+          aria-label="About this clock and its accuracy"
           title="About (?)"
         >
-          <span className="key">Info</span>
+          <span className="key">About</span>
         </Link>
       </nav>
 

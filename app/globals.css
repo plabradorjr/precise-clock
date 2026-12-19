@@ -88,9 +88,12 @@ button {
   padding: 2px 0 4px;
 }
 
-/* Wider on phones, where the headline would get too small to read. */
+/*
+ * Wider on phones, where the headline would get too small to read. Not with the analog clock,
+ * which lifts the header to the top, beside the Settings and About keys.
+ */
 @media (max-width: 600px) {
-  .header {
+  .no-analog .header {
     --top-width: 75cqw;
   }
 }
@@ -773,12 +776,13 @@ label.row.locked {
  * icon did.
  */
 .corner .corner-button {
+  width: auto;
+  min-width: 44px;
   justify-items: end;
   text-decoration: none;
 }
 
 .key {
-  /* Both keys the same width, like a row of keys on the clock. */
   min-width: 44px;
   /* Letter spacing also follows the last letter; as much on the left keeps the word centred. */
   padding: 4px 6px 3px calc(6px + 0.12em);
@@ -805,11 +809,23 @@ label.row.locked {
   color: #fff;
 }
 
+/* Stacked, Settings and About are as wide as each other, like a column of keys. */
+.corner .key {
+  min-width: 7.8em;
+}
+
 /* Smaller on phones, where the headline and the date come close to them. */
 @media (max-width: 600px) {
   .key {
     min-width: 38px;
-    font-size: 8.5px;
+    padding-left: calc(6px + 0.1em);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Beside the keys, the headline and the date leave room for them. */
+  .app:not(.no-analog) .header {
+    --top-width: 58cqw;
   }
 }
 
@@ -823,14 +839,17 @@ label.row.locked {
     gap: 8px;
   }
 
-  .corner .corner-button,
   .exit-fullscreen {
     width: auto;
     min-width: 44px;
   }
 
-  .key {
+  .key,
+  .corner .key {
     min-width: 62px;
+  }
+
+  .key {
     padding: 6px 10px 5px calc(10px + 0.12em);
     border-radius: 7px;
     font-size: 12px;
