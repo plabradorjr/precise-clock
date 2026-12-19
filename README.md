@@ -10,7 +10,7 @@ It opens as an orange seven-segment LCD with tenths of a second, by itself. Sett
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
 - **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. It starts at one (tenths) and remembers your choice. **Tap 24H** to switch between 24- and 12-hour time.
 - **Tap the digital clock** (or press `C`) to change its color: orange, red or green, each as a backlit LCD or glowing on black like an LED clock.
-- `S` syncs now, `F` or double-click toggles fullscreen. The X at the top left leaves it, like `Esc`.
+- `S` syncs now, `F` or double-click toggles fullscreen. The EXIT key at the top left leaves it, like `Esc`.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
 
 ## What the figures mean

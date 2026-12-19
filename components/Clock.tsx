@@ -616,10 +616,7 @@ export default function Clock() {
           aria-label="Exit full screen"
           title="Exit full screen (Esc)"
         >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <circle cx="12" cy="12" r="11" />
-            <path d="M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6" />
-          </svg>
+          <span className="key">Exit</span>
         </button>
       )}
 
