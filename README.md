@@ -12,6 +12,7 @@ It opens as an orange seven-segment LCD with tenths of a second, by itself. Sett
 - **Tap the digital clock** (or press `C`) to change its color: orange, red or green, each as a backlit LCD or glowing on black like an LED clock.
 - `S` syncs now, `F` or double-click toggles fullscreen. The EXIT key at the top left leaves it, like `Esc`.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
+- On iPhone, Safari keeps the screen on only after a tap. After reloading the page or unlocking the phone, tap the clock once and *Keep screen on* takes hold again.
 
 ## What the figures mean
 

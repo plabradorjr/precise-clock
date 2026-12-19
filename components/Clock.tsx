@@ -534,13 +534,27 @@ export default function Clock() {
     };
   }, []);
 
-  // Screen Wake Lock: re-acquired whenever the page becomes visible again.
+  // Screen Wake Lock: re-acquired whenever the page becomes visible again. Safari grants it only
+  // from a tap or a key press, not on page load or on coming back to the page, so when a request
+  // is refused, the next tap or key press asks again. Other browsers grant it at once.
   useEffect(() => {
     if (!prefs.wake || !('wakeLock' in navigator)) return;
     let sentinel: WakeLockSentinel | null = null;
+    // One tap fires several of these events: only one request at a time, so no lock is left over.
+    let requesting = false;
     let cancelled = false;
+    // The events that count as a user action; a tap ends with touchend and pointerup.
+    const gestures = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+    const onGesture = () => void acquire();
+    const waitForGesture = (wait: boolean) => {
+      for (const type of gestures) {
+        if (wait) window.addEventListener(type, onGesture, { capture: true, passive: true });
+        else window.removeEventListener(type, onGesture, { capture: true });
+      }
+    };
     const acquire = async () => {
-      if (cancelled || sentinel || document.visibilityState !== 'visible') return;
+      if (cancelled || sentinel || requesting || document.visibilityState !== 'visible') return;
+      requesting = true;
       try {
         const s = await navigator.wakeLock.request('screen');
         if (cancelled) {
@@ -548,11 +562,15 @@ export default function Clock() {
           return;
         }
         sentinel = s;
+        waitForGesture(false);
         s.addEventListener('release', () => {
           sentinel = null;
         });
       } catch {
-        /* denied, e.g. battery saver */
+        // Refused: without a tap (Safari), or by battery saver. Try again at the next one.
+        if (!cancelled) waitForGesture(true);
+      } finally {
+        requesting = false;
       }
     };
     const onVisibility = () => {
@@ -562,6 +580,7 @@ export default function Clock() {
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
+      waitForGesture(false);
       document.removeEventListener('visibilitychange', onVisibility);
       void sentinel?.release().catch(() => {});
     };
