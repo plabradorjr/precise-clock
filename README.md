@@ -4,9 +4,9 @@ An online clock that shows the exact time and how accurate it is. It measures yo
 
 It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add the date, as SATURDAY DEC 19 2026 in the clock's segment digits and capitals, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled readouts at the bottom: the live accuracy, the last sync and your device clock's error. Next.js 16 (App Router), built for Vercel.
 
-- **Tap SETTINGS** at the top right (or the stats at the bottom, or press `I`) for settings: what to show, time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
+- **Tap the menu key** (three bars) at the top right and choose *Settings* (or tap the stats at the bottom, or press `I`): what to show, time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
 - **Settings → Show** turns each part of the screen on or off. One of the two clocks always stays on. Without the analog clock, the digital one is drawn larger in the middle.
-- **Tap ABOUT** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
+- **Choose *About*** in the same menu (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
 - **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. It starts at one (tenths) and remembers your choice. **Tap 24H** to switch between 24- and 12-hour time.
 - **Tap the digital clock** (or press `C`) to change its color: orange, red or green, each as a backlit LCD or glowing on black like an LED clock.
@@ -134,8 +134,9 @@ app/robots.ts, sitemap.ts for search engines; the site's name and description ar
 components/Clock.tsx      render loop, date, stats strip, preferences, wake lock
 components/AnalogFace.tsx the dial
 components/Settings.tsx   settings panel with sync and accuracy stats
-components/About.tsx      the text behind the ABOUT key and at /about
-components/Panel.tsx      the side panel both of them open in
+components/About.tsx      the text behind About in the menu and at /about
+components/Panel.tsx      the sheet both of them open in
+components/Menu.tsx       the menu key at the top right
 components/DigitalFace.tsx the orange LCD
 components/Moon.tsx       the face of the dial: the Moon and the name of its phase
 components/ZonePicker.tsx zone search

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import About from './About';
 import AnalogFace from './AnalogFace';
 import DigitalFace from './DigitalFace';
+import Menu from './Menu';
 import Panel from './Panel';
 import Settings from './Settings';
 import ZonePicker from './ZonePicker';
@@ -682,34 +682,7 @@ export default function Clock() {
         </button>
       )}
 
-      <nav className="corner" aria-label="Settings and information">
-        <button
-          type="button"
-          className="corner-button"
-          onClick={() => setSettingsOpen(true)}
-          aria-haspopup="dialog"
-          aria-label="Settings"
-          title="Settings (I)"
-        >
-          <span className="key">Settings</span>
-        </button>
-        <Link
-          href="/about"
-          prefetch={false}
-          className="corner-button"
-          onClick={(e) => {
-            // Open in place so the clock keeps running, unless a new tab was asked for.
-            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            setAboutOpen(true);
-          }}
-          aria-haspopup="dialog"
-          aria-label="About this clock and its accuracy"
-          title="About (?)"
-        >
-          <span className="key">About</span>
-        </Link>
-      </nav>
+      <Menu onSettings={() => setSettingsOpen(true)} onAbout={() => setAboutOpen(true)} />
 
       <Settings
         open={settingsOpen}

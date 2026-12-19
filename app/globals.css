@@ -75,7 +75,7 @@ button {
 
 .app {
   --lcd-width: min(100%, 62dvh, 900px);
-  /* Height of the line the keys have to themselves, where the date would otherwise meet them. */
+  /* Height of the line the menu key has to itself, where the date would otherwise meet it. */
   --key-line: 0px;
   position: fixed;
   inset: 0;
@@ -484,14 +484,12 @@ button {
   .app:not(.no-analog, .no-digital) {
     display: grid;
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-    /* The line of the keys is only in this column, so the dial keeps the full height. */
-    grid-template-rows: var(--key-line) auto auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto;
     column-gap: 2vw;
-    padding-top: max(var(--safe-top), 10px);
   }
 
   .dial {
-    grid-area: 1 / 1 / 6 / 2;
+    grid-area: 1 / 1 / 5 / 2;
     padding: 4px;
   }
 
@@ -503,23 +501,23 @@ button {
   }
 
   .header {
-    grid-row: 2;
+    grid-row: 1;
     justify-self: center;
     padding: 0;
   }
 
   .zone {
-    grid-row: 3;
+    grid-row: 2;
     justify-self: center;
   }
 
   .readout {
-    grid-row: 4;
+    grid-row: 3;
     justify-content: center;
   }
 
   .stats {
-    grid-row: 5;
+    grid-row: 4;
     margin-top: 0;
   }
 }
@@ -547,20 +545,12 @@ button {
 }
 
 /*
- * The analog clock lifts the date and the time zone to the top, where on a small screen they would
- * meet the keys: those get a line of their own. Elsewhere there is room beside them.
+ * The analog clock lifts the date to the top, where on a phone held upright it would meet the menu
+ * key, and Exit on the other side: those get a line of their own. Elsewhere there is room beside them.
  */
-@media (max-width: 899px), (max-height: 480px) and (orientation: landscape) {
+@media (max-width: 600px) and (orientation: portrait) {
   .app:not(.no-analog):not(.no-date.no-zone) {
     --key-line: 36px;
-  }
-}
-
-/* On short, wide screens the digital clock alone reaches that high too, and makes room for it. */
-@media (max-height: 480px) and (orientation: landscape) {
-  .app.no-analog:not(.no-date.no-zone) {
-    --key-line: 36px;
-    --lcd-width: min(100%, 130dvh);
   }
 }
 
@@ -622,8 +612,6 @@ button {
   position: absolute;
   top: max(var(--safe-top), 8px);
   right: max(env(safe-area-inset-right), 8px);
-  display: flex;
-  gap: 8px;
 }
 
 .corner-button {
@@ -634,7 +622,7 @@ button {
   color: var(--muted);
 }
 
-/* Opposite the other keys, and only there in full screen. */
+/* Opposite the menu key, and only there in full screen. */
 .exit-fullscreen {
   position: absolute;
   top: max(var(--safe-top), 8px);
@@ -745,15 +733,81 @@ label.row.locked {
 }
 
 /*
- * Settings, About and, in full screen, Exit as the keys on top of a Casio desk clock: small keys of
- * the same dark resin as the case of the digital clock, with their names printed on them, in a row
- * along the top. Each can be tapped anywhere in the 44px around its height.
+ * The menu and, in full screen, Exit as the keys on top of a Casio desk clock: small keys of the
+ * same dark resin as the case of the digital clock, with their names printed on them. Each can be
+ * tapped anywhere in the 44px around its height.
  */
 .corner .corner-button {
+  /* Above the menu's backdrop, so that a second tap reaches the key. */
+  position: relative;
   width: auto;
   min-width: 44px;
   justify-items: end;
+}
+
+/* The three bars, in the color and about the height of the lettering on Exit. */
+.key svg {
+  display: block;
+  width: auto;
+  height: 1.2em;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.corner .key {
+  padding-left: 6px;
+}
+
+/* Held down while the menu is open. */
+.corner-button[aria-expanded='true'] .key {
+  background: linear-gradient(#232020, #2f2b29);
+  color: #fff;
+}
+
+/* Hangs from its key, in the same resin, its items lettered like the keys. */
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 168px;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: 12px;
+  background: linear-gradient(#34312e, #171513);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+.menu button,
+.menu a {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: #d6d1cb;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   text-decoration: none;
+}
+
+.menu button:hover,
+.menu a:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
 }
 
 .key {
@@ -795,6 +849,10 @@ label.row.locked {
     padding: 6px 10px 5px calc(10px + 0.12em);
     border-radius: 7px;
     font-size: 12px;
+  }
+
+  .corner .key {
+    padding-left: 10px;
   }
 }
 
