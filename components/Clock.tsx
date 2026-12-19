@@ -16,7 +16,11 @@ import {
   DEFAULT_PREFS,
   MAX_DECIMALS,
   PREFS_KEY,
+  PARTS,
+  colorOf,
   decimalsOf,
+  nextColor,
+  shownParts,
   loadPrefs,
   savePrefs,
   type Prefs,
@@ -252,6 +256,12 @@ export default function Clock() {
   const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
   const hour12 = prefs.hour === 'auto' ? localeHour12 : prefs.hour === '12';
   const decimals = decimalsOf(prefs);
+  const color = colorOf(prefs);
+  const shown = shownParts(prefs);
+  // Hidden parts stay in the page, because the render loop holds on to them; the stylesheet hides them.
+  const hidden = PARTS.filter((part) => !shown[part])
+    .map((part) => `no-${part}`)
+    .join(' ');
 
   // Load browser-only state after hydration (the server render is locale- and zone-agnostic).
   useEffect(() => {
@@ -286,7 +296,8 @@ export default function Clock() {
     decimalsRef.current = decimals;
     settingsOpenRef.current = settingsOpen;
     refreshRef.current();
-  }, [tz, hour12, settingsOpen, decimals]);
+    // Also when a part is shown again, so the headline is measured now rather than next second.
+  }, [tz, hour12, settingsOpen, decimals, hidden]);
 
   // Sync engine + render loop.
   useEffect(() => {
@@ -344,7 +355,8 @@ export default function Clock() {
       // All digits are equally wide, so the width only changes with the wording or the length.
       const label = labelRef.current;
       const shape = source + accuracy.length;
-      if (label && shape !== labelShape) {
+      // Only while it is shown: a hidden headline measures 0 wide.
+      if (label && shape !== labelShape && label.getClientRects().length > 0) {
         labelShape = shape;
         // Fonts space their letters differently at each size, and this changes the size; three
         // rounds settle it.
@@ -459,6 +471,7 @@ export default function Clock() {
       } else if (k === 's') void engine.syncNow();
       else if (k === 'i') setSettingsOpen(true);
       else if (k === '?') setAboutOpen(true);
+      else if (k === 'c') setPrefs((p) => ({ ...p, chosenColor: nextColor(colorOf(p)) }));
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -525,7 +538,7 @@ export default function Clock() {
   const changePrefs = (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch }));
 
   return (
-    <main ref={mainRef} className={fullscreen ? 'app fullscreen' : 'app'}>
+    <main ref={mainRef} className={`app${fullscreen ? ' fullscreen' : ''} ${hidden}`.trim()}>
       <header className="header">
         <div className="headline">
           <button
@@ -557,7 +570,14 @@ export default function Clock() {
       </button>
 
       <div className="dial" onDoubleClick={toggleFullscreen}>
-        <AnalogFace svgRef={svgRef} hourRef={hourRef} minuteRef={minuteRef} secondRef={secondRef} now={now} />
+        <AnalogFace
+          svgRef={svgRef}
+          hourRef={hourRef}
+          minuteRef={minuteRef}
+          secondRef={secondRef}
+          now={now}
+          moon={shown.analog}
+        />
       </div>
 
       <section className="readout" aria-label="Digital time">
@@ -565,6 +585,10 @@ export default function Clock() {
           svgRef={lcdRef}
           decimals={decimals}
           onDecimals={(chosenDecimals) => changePrefs({ chosenDecimals })}
+          color={color}
+          onColor={() => changePrefs({ chosenColor: nextColor(color) })}
+          hour12={hour12}
+          onHour12={(h) => changePrefs({ hour: h ? '12' : '24' })}
         />
       </section>
 

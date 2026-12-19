@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatAgo, formatBound, formatClock, formatSigned } from '../lib/format';
-import { decimalsOf, sanitizePrefs } from '../lib/prefs';
+import { DEFAULT_PREFS, colorOf, decimalsOf, nextColor, sanitizePrefs, shownParts } from '../lib/prefs';
 import { allTimeZones, cityName, formatUtcOffset, zoneAbbreviation, zoneOffsetMs } from '../lib/tz';
 
 const H = 3_600_000;
@@ -66,17 +66,21 @@ describe('labels', () => {
 
 describe('prefs', () => {
   it('sanitises stored values', () => {
-    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, chosenDecimals: 0 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, chosenDecimals: 0, shown: { date: true, analog: false, moon: true } })).toEqual({
       tz: 'Asia/Tokyo',
       hour: '24',
       wake: true,
       chosenDecimals: 0,
+      chosenColor: null,
+      shown: { date: true, analog: false },
     });
-    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', chosenDecimals: 4 })).toEqual({
+    expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', chosenDecimals: 4, shown: { date: 'yes' } })).toEqual({
       tz: 'auto',
       hour: 'auto',
       wake: false,
       chosenDecimals: null,
+      chosenColor: null,
+      shown: {},
     });
     expect(sanitizePrefs(null).tz).toBe('auto');
     // Never chosen, or damaged: follows the default.
@@ -88,5 +92,40 @@ describe('prefs', () => {
     expect(decimalsOf(sanitizePrefs({ chosenDecimals: 0 }))).toBe(0);
     // The old name held the default saved on a first visit, not a choice.
     expect(decimalsOf(sanitizePrefs({ decimals: 3 }))).toBe(1);
+  });
+});
+
+describe('shown parts', () => {
+  it('starts with the digital clock alone', () => {
+    expect(shownParts(DEFAULT_PREFS)).toEqual({
+      accuracy: false,
+      date: false,
+      zone: false,
+      analog: false,
+      digital: true,
+      sync: false,
+    });
+  });
+
+  it('follows the choices and keeps one clock', () => {
+    const shown = (s: object) => shownParts(sanitizePrefs({ shown: s }));
+    expect(shown({ date: true, analog: true })).toMatchObject({ date: true, analog: true, digital: true });
+    expect(shown({ analog: true, digital: false })).toMatchObject({ analog: true, digital: false });
+    expect(shown({ digital: false })).toMatchObject({ analog: false, digital: true });
+    expect(shown({ analog: false, digital: false })).toMatchObject({ analog: false, digital: true });
+  });
+});
+
+describe('digital clock color', () => {
+  it('starts orange and goes through all six in turn', () => {
+    let color = colorOf(DEFAULT_PREFS);
+    const seen = [color];
+    for (let i = 0; i < 6; i++) seen.push((color = nextColor(color)));
+    expect(seen).toEqual(['orange', 'red', 'green', 'orange-on-black', 'red-on-black', 'green-on-black', 'orange']);
+  });
+
+  it('keeps a saved color and drops an unknown one', () => {
+    expect(colorOf(sanitizePrefs({ chosenColor: 'red-on-black' }))).toBe('red-on-black');
+    expect(sanitizePrefs({ chosenColor: 'blue' }).chosenColor).toBe(null);
   });
 });

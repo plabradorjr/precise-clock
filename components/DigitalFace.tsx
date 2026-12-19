@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { MAX_DECIMALS } from '@/lib/prefs';
+import { MAX_DECIMALS, type LcdColor } from '@/lib/prefs';
 import { DIGIT_HEIGHT, digitPath } from '@/lib/segments';
 
 interface Props {
@@ -7,7 +7,21 @@ interface Props {
   /** Digits shown after the seconds, 0 to MAX_DECIMALS. */
   decimals: number;
   onDecimals: (decimals: number) => void;
+  color: LcdColor;
+  /** Goes on to the next color. */
+  onColor: () => void;
+  hour12: boolean;
+  onHour12: (hour12: boolean) => void;
 }
+
+const COLOR_NAMES: Record<LcdColor, string> = {
+  orange: 'orange',
+  red: 'red',
+  green: 'green',
+  'orange-on-black': 'orange on black',
+  'red-on-black': 'red on black',
+  'green-on-black': 'green on black',
+};
 
 /** Seconds and milliseconds are smaller than the hours and minutes, as on a watch. */
 const SMALL = 0.62;
@@ -26,11 +40,13 @@ const MODES = [
 ];
 
 /**
- * Orange LCD. The parent sets the `d` of each `.lit` path (in SLOTS order) and
- * `data-mode` on the svg; the faint `.ghost` shapes are the segments that are off. Decimals that
- * are turned off stay as ghosts, so nothing moves. The buttons are in the free space above them.
+ * Seven-segment display in one of four colors. The parent sets the `d` of each `.lit` path (in
+ * SLOTS order) and `data-mode` on the svg; the faint `.ghost` shapes are the segments that are off.
+ * Decimals that are turned off stay as ghosts, so nothing moves. − and + are in the free space
+ * above them, and 24H switches between 12- and 24-hour time. A tap anywhere else changes the
+ * color, like the light button of a watch.
  */
-export default function DigitalFace({ svgRef, decimals, onDecimals }: Props) {
+export default function DigitalFace({ svgRef, decimals, onDecimals, color, onColor, hour12, onHour12 }: Props) {
   // aria-disabled instead of disabled, which would drop the keyboard focus at either end.
   const button = (next: number, label: string, icon: string) => {
     const off = next < 0 || next > MAX_DECIMALS;
@@ -52,7 +68,7 @@ export default function DigitalFace({ svgRef, decimals, onDecimals }: Props) {
   };
 
   return (
-    <div className="lcd">
+    <div className="lcd" data-color={color}>
       <div className="lcd-screen">
         <svg ref={svgRef} className="lcd-digits" viewBox="-30 -20 560 136" role="img" aria-label="Digital clock">
           <g transform="skewX(-5)">
@@ -71,6 +87,21 @@ export default function DigitalFace({ svgRef, decimals, onDecimals }: Props) {
             ))}
           </g>
         </svg>
+        <button
+          type="button"
+          className="lcd-color"
+          onClick={onColor}
+          aria-label={`Change the color, now ${COLOR_NAMES[color]}`}
+          title="Tap to change the color (C)"
+        />
+        <button
+          type="button"
+          className="lcd-hour"
+          onClick={() => onHour12(!hour12)}
+          aria-label="24-hour clock"
+          aria-pressed={!hour12}
+          title={hour12 ? 'Switch to 24-hour time' : 'Switch to 12-hour time'}
+        />
         <div className="decimals" role="group" aria-label={`Digits after the seconds: ${decimals}`}>
           {button(decimals - 1, 'Fewer digits after the seconds', 'M2 8h12')}
           {button(decimals + 1, 'More digits after the seconds', 'M2 8h12M8 2v12')}

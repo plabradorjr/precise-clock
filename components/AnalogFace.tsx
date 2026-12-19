@@ -8,6 +8,8 @@ interface Props {
   secondRef: Ref<SVGGElement>;
   /** Best estimate of UTC in ms, for the phase of the Moon. */
   now: () => number;
+  /** Off while the clock is hidden, so the picture of the Moon isn't loaded for nothing. */
+  moon: boolean;
 }
 
 /** Numerals replace the ticks at 12, 3, 6 and 9, and the ones XII and VI would touch. */
@@ -47,10 +49,10 @@ const VIEW_BOX = '-100 -100 200 200';
  * the parent; the rest keeps still underneath. Ticks use integer-degree rotations so server and
  * client markup are identical.
  */
-export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now }: Props) {
+export default function AnalogFace({ svgRef, hourRef, minuteRef, secondRef, now, moon }: Props) {
   return (
     <div className="analog">
-      <Moon now={now} />
+      {moon && <Moon now={now} />}
       <svg className="print" viewBox={VIEW_BOX} aria-hidden>
         {TICKS.map((i) => {
           const major = i % 5 === 0;

@@ -2,12 +2,14 @@
 
 An online clock that shows the exact time and how accurate it is. It measures your device's error against a time server every minute, corrects it, and displays the remaining uncertainty in milliseconds. Live at [clock.scrubulate.com](https://clock.scrubulate.com).
 
-Full-screen analog clock with a sweeping second hand, an orange seven-segment LCD readout with milliseconds, a headline with the live accuracy, the date in glass lettering, the Moon in its current phase as the face of the analog clock, and labelled sync stats at the bottom. Next.js 16 (App Router), built for Vercel.
+It opens as an orange seven-segment LCD with tenths of a second, by itself. Settings can add a headline with the live accuracy, the date in glass lettering, the time zone, an analog clock with a sweeping second hand and the Moon in its current phase as its face, and labelled sync stats at the bottom. Next.js 16 (App Router), built for Vercel.
 
-- **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
+- **Tap the gear** at the top right (or the stats at the bottom, or press `I`) for settings: what to show, time zone, 12/24-hour format, keep screen on, fullscreen, sync details and the analog accuracy stats. Choices are stored in this browser's `localStorage` only.
+- **Settings → Show** turns each part of the screen on or off. One of the two clocks always stays on. Without the analog clock, the digital one is drawn larger in the middle.
 - **Tap the question mark** (or press `?`) to read what the clock does, how accurate it is and how that was measured. The same text is at [`/about`](https://clock.scrubulate.com/about).
 - **Tap the zone label** (or press `T`) to go straight to the time zones. Search by city, old or new names (Kiev/Kyiv), zone name ("japan", "jst", "cet") or offset ("+5:30").
-- **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. It starts at one (tenths) and remembers your choice.
+- **Tap − or +** on the digital clock to show fewer or more digits after the seconds, from whole seconds to milliseconds. It starts at one (tenths) and remembers your choice. **Tap 24H** to switch between 24- and 12-hour time.
+- **Tap the digital clock** (or press `C`) to change its color: orange, red or green, each as a backlit LCD or glowing on black like an LED clock.
 - `S` syncs now, `F` or double-click toggles fullscreen. The X at the top left leaves it, like `Esc`.
 - On iPhone, use *Share → Add to Home Screen* for a full-screen app (Safari on iPhone has no fullscreen API).
 
@@ -15,7 +17,7 @@ Full-screen analog clock with a sweeping second hand, an orange seven-segment LC
 
 The headline says what the time rests on, such as "Synced to atomic clock time ±13 ms". The ± is the furthest the time shown can be from UTC. It's a causal bound, not a statistical guess, so the real error is normally much smaller (see *Measured accuracy*). It grows slowly between syncs. The dot is green up to ±25 ms. The atomic clocks are those behind the data center's time service and the NTP servers that check it. Before the first sync, after sleep, or if the server can't be reached, the line says so instead. Click it to open the About panel.
 
-The stats at the bottom:
+The stats at the bottom, when shown:
 
 | Label | Example | Meaning |
 | --- | --- | --- |

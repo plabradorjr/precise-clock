@@ -68,7 +68,7 @@ export default function About({ heading: H }: Props) {
         Many online clocks just show your computer’s or phone’s own time, so
         they are only as right as the device. This one doesn’t rely on it.
         Every minute it measures how far your device’s clock is off and
-        corrects for it. The bottom of the screen shows by how much.
+        corrects for it. Settings shows by how much.
       </p>
 
       <H id="how-it-compares">How it compares</H>
