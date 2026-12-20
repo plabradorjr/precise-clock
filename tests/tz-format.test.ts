@@ -66,13 +66,13 @@ describe('labels', () => {
 
 describe('prefs', () => {
   it('sanitises stored values', () => {
-    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, chosenDecimals: 0, shown: { date: true, analog: false, moon: true } })).toEqual({
+    expect(sanitizePrefs({ tz: 'Asia/Tokyo', hour: '24', wake: true, chosenDecimals: 0, shown: { date: true, zone: false, moon: true } })).toEqual({
       tz: 'Asia/Tokyo',
       hour: '24',
       wake: true,
       chosenDecimals: 0,
       chosenColor: null,
-      shown: { date: true, analog: false },
+      shown: { date: true, zone: false },
     });
     expect(sanitizePrefs({ tz: 'Mars/Olympus', hour: 'x', wake: 'yes', chosenDecimals: 4, shown: { date: 'yes' } })).toEqual({
       tz: 'auto',
@@ -96,22 +96,14 @@ describe('prefs', () => {
 });
 
 describe('shown parts', () => {
-  it('starts with the digital clock alone', () => {
-    expect(shownParts(DEFAULT_PREFS)).toEqual({
-      date: false,
-      zone: false,
-      analog: false,
-      digital: true,
-      sync: false,
-    });
+  it('starts with the clock alone', () => {
+    expect(shownParts(DEFAULT_PREFS)).toEqual({ date: false, zone: false, sync: false });
   });
 
-  it('follows the choices and keeps one clock', () => {
+  it('follows the choices, and ignores the switches of the two clocks from before', () => {
     const shown = (s: object) => shownParts(sanitizePrefs({ shown: s }));
-    expect(shown({ date: true, analog: true })).toMatchObject({ date: true, analog: true, digital: true });
-    expect(shown({ analog: true, digital: false })).toMatchObject({ analog: true, digital: false });
-    expect(shown({ digital: false })).toMatchObject({ analog: false, digital: true });
-    expect(shown({ analog: false, digital: false })).toMatchObject({ analog: false, digital: true });
+    expect(shown({ date: true })).toEqual({ date: true, zone: false, sync: false });
+    expect(shown({ analog: true, digital: false, zone: true })).toEqual({ date: false, zone: true, sync: false });
   });
 
   it('keeps the sync readouts on for anyone who had the accuracy line on', () => {

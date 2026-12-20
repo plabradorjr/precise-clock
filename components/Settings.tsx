@@ -14,7 +14,6 @@ interface Props {
   fullscreenSupported: boolean;
   /** Filled in by the render loop once a second while the panel is open. */
   syncRowsRef: Ref<HTMLDivElement>;
-  displayRowsRef: Ref<HTMLDivElement>;
   onChange: (patch: Partial<Prefs>) => void;
   onZone: () => void;
   onSync: () => void;
@@ -26,17 +25,12 @@ interface Props {
 const PART_LABELS: Record<Part, string> = {
   date: 'Date',
   zone: 'Time zone name',
-  analog: 'Analog clock and Moon',
-  digital: 'Digital clock',
   sync: 'Accuracy, last sync and device clock',
 };
 
 export default function Settings(p: Props) {
   const { prefs } = p;
   const shown = shownParts(prefs);
-  // The last clock showing can't be switched off.
-  const locked = (part: Part) =>
-    (part === 'analog' && !shown.digital) || (part === 'digital' && !shown.analog);
 
   return (
     <Panel open={p.open} title="Settings" onClose={p.onClose}>
@@ -45,17 +39,15 @@ export default function Settings(p: Props) {
           <h3 id="settings-show">Show</h3>
         </div>
         {PARTS.map((part) => (
-          <label key={part} className={locked(part) ? 'row locked' : 'row'}>
+          <label key={part} className="row">
             <span>{PART_LABELS[part]}</span>
             <input
               type="checkbox"
               checked={shown[part]}
-              disabled={locked(part)}
               onChange={(e) => p.onChange({ shown: { ...prefs.shown, [part]: e.target.checked } })}
             />
           </label>
         ))}
-        <p className="hint">One of the two clocks always stays on.</p>
       </section>
 
       <section aria-label="Clock">
@@ -98,18 +90,6 @@ export default function Settings(p: Props) {
             </span>
           </button>
         )}
-      </section>
-
-      {/* Hidden rather than removed with the analog clock: the render loop fills in its rows. */}
-      <section aria-labelledby="settings-display" hidden={!shown.analog}>
-        <div className="section-head">
-          <h3 id="settings-display">Analog accuracy</h3>
-        </div>
-        <div ref={p.displayRowsRef} className="details" />
-        <p className="hint">
-          Frame rate covers the last second, the rest the last 10 seconds. Delay inside the monitor can’t be measured
-          from a web page.
-        </p>
       </section>
 
       <section aria-labelledby="settings-sync">

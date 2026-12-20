@@ -1,13 +1,9 @@
 :root {
   --bg: #000;
-  /* The clock face, just light enough to stand out from the page. */
-  --disc: #161616;
   --fg: #ececec;
   --muted: rgb(236 236 236 / 0.6);
   --faint: rgb(236 236 236 / 0.16);
-  --tick: rgb(236 236 236 / 0.6);
   --accent: #ff5d24;
-  --hand-face: #eef0f2;
   --sheet: #141414;
   --field: rgb(255 255 255 / 0.08);
   --ok: #39c873;
@@ -74,14 +70,14 @@ button {
 /* ---------- Layout ---------- */
 
 .app {
-  --lcd-width: min(100%, 62dvh, 900px);
-  /* Height of the line the menu key has to itself, where the date would otherwise meet it. */
-  --key-line: 0px;
+  --lcd-width: min(100%, 92vw, 170dvh, 1400px);
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(max(var(--safe-top), 10px) + var(--key-line)) max(env(safe-area-inset-right), 12px)
+  justify-content: center;
+  gap: clamp(6px, 2.5dvh, 24px);
+  padding: max(var(--safe-top), 10px) max(env(safe-area-inset-right), 12px)
     max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 12px);
   transform: translate(var(--shift-x, 0px), var(--shift-y, 0px));
   transition: transform 6s ease-in-out;
@@ -90,8 +86,8 @@ button {
 /* ---------- Header: the date ---------- */
 
 /*
- * The date is --top-width wide, a share of the digital clock. Its own width in font sizes,
- * --date-em, comes from Clock.tsx.
+ * The date is --top-width wide, a share of the clock's width, up to a point. Its own width in font
+ * sizes, --date-em, comes from Clock.tsx.
  */
 .header {
   --top-width: 60cqw;
@@ -99,7 +95,7 @@ button {
   flex: none;
   align-self: center;
   container-type: inline-size;
-  width: var(--lcd-width);
+  width: min(var(--lcd-width), 900px);
   padding: 2px 0 4px;
 }
 
@@ -136,129 +132,6 @@ button {
 
 .date-gap {
   width: 0.3em;
-}
-
-.dial {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(10px, 2.4vmin, 34px) 7vw;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-/* ---------- Analog face ---------- */
-
-.analog {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  /* One cell, exactly the size of the box; by default it would grow to fit the drawings. */
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  container-type: size;
-}
-
-.analog > * {
-  grid-area: 1 / 1;
-}
-
-.analog > svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* A plain disc until the picture has loaded. */
-.moon {
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
-  border-radius: 50%;
-  background: var(--disc);
-}
-
-/* Footer-sized on a computer; larger in proportion on the small dials of phones. */
-.moon-label {
-  font-size: 4.8px;
-  letter-spacing: 0.04em;
-  text-anchor: middle;
-  fill: var(--fg);
-}
-
-@media (max-width: 600px), (max-height: 480px) {
-  .moon-label {
-    font-size: 7.2px;
-  }
-}
-
-/* Soft shadows keep the dial readable over the bright side of the Moon. */
-.moon-label,
-.print {
-  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.9)) drop-shadow(0 0 4px rgb(0 0 0 / 0.6));
-}
-
-/* Its own layer, so moving the hands doesn't repaint what is under them. */
-.face {
-  will-change: transform;
-}
-
-.face .hands {
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-
-.face.live .hands {
-  opacity: 1;
-}
-
-.tick {
-  stroke: var(--tick);
-  stroke-width: 0.55;
-}
-
-.tick.major {
-  stroke: var(--fg);
-  stroke-width: 1.5;
-}
-
-.numerals {
-  font-family: 'Trajan Pro', 'Times New Roman', Times, 'Liberation Serif', serif;
-  font-size: 15.6px;
-  fill: var(--fg);
-}
-
-/* A flat face with its border; the dark rim keeps the hands clear of the Moon and of each other. */
-.hand {
-  fill: var(--hand-face);
-  stroke: url('#steel');
-  stroke-width: 1.9;
-}
-
-.hand-rim {
-  fill: none;
-  stroke: rgb(0 0 0 / 0.55);
-  stroke-width: 3.2;
-}
-
-.hand-second {
-  fill: var(--accent);
-  stroke: rgb(0 0 0 / 0.45);
-  stroke-width: 1;
-  paint-order: stroke;
-}
-
-.cap {
-  fill: var(--fg);
-}
-
-.cap.accent {
-  fill: var(--accent);
-}
-
-.pin {
-  fill: var(--bg);
 }
 
 /* ---------- Readout ---------- */
@@ -474,50 +347,13 @@ button {
   color: var(--muted);
 }
 
-/* Short, wide screens: the dial fills the left, everything else goes to its right. */
+/* Short, wide screens have no height to spare. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .app {
-    --lcd-width: min(96%, 112dvh);
-  }
-
-  /* Side by side only with both clocks; with one, it stands alone in the middle. */
-  .app:not(.no-analog, .no-digital) {
-    display: grid;
-    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-    grid-template-rows: auto auto 1fr auto;
-    column-gap: 2vw;
-  }
-
-  .dial {
-    grid-area: 1 / 1 / 5 / 2;
-    padding: 4px;
-  }
-
-  .header,
-  .zone,
-  .readout,
-  .stats {
-    grid-column: 2;
-  }
-
   .header {
-    grid-row: 1;
-    justify-self: center;
     padding: 0;
   }
 
-  .zone {
-    grid-row: 2;
-    justify-self: center;
-  }
-
-  .readout {
-    grid-row: 3;
-    justify-content: center;
-  }
-
   .stats {
-    grid-row: 4;
     margin-top: 0;
   }
 }
@@ -526,33 +362,10 @@ button {
 
 .no-date .header,
 .no-zone .zone,
-.no-analog .dial,
-.no-digital .readout,
 .no-sync .stats {
   display: none;
 }
 
-/* Without the dial, the digital clock is the clock: larger, with the rest gathered around it. */
-.app.no-analog {
-  --lcd-width: min(100%, 92vw, 170dvh, 1400px);
-  justify-content: center;
-  gap: clamp(6px, 2.5dvh, 24px);
-}
-
-/* The date doesn't grow with it. */
-.no-analog .header {
-  width: min(var(--lcd-width), 900px);
-}
-
-/*
- * The analog clock lifts the date to the top, where on a phone held upright it would meet the menu
- * key, and Exit on the other side: those get a line of their own. Elsewhere there is room beside them.
- */
-@media (max-width: 600px) and (orientation: portrait) {
-  .app:not(.no-analog):not(.no-date.no-zone) {
-    --key-line: 36px;
-  }
-}
 
 .dot {
   flex: none;
@@ -683,12 +496,6 @@ button {
 button.row,
 label.row {
   cursor: pointer;
-}
-
-/* The last clock showing, which can't be switched off. */
-label.row.locked {
-  cursor: default;
-  color: var(--muted);
 }
 
 .row-value {

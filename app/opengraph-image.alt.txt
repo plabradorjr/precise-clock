@@ -1,1 +1,1 @@
-An analog clock with Roman numerals and the Moon as its face, above an orange digital clock showing milliseconds.
+An orange digital clock showing 9:41 PM with seconds and milliseconds, and the date above it in matching letters.

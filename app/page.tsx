@@ -23,7 +23,7 @@ const structuredData = {
     'Exact time with milliseconds, synchronized to UTC every minute',
     'Live accuracy figure in milliseconds',
     'Shows how fast or slow your device’s clock is',
-    'Analog and digital display with the current moon phase',
+    'Seven-segment display in six colors, with up to three digits after the seconds',
     'All world time zones',
   ],
 };

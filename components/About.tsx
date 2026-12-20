@@ -1,4 +1,4 @@
-import { ACCURACY_DOC_URL, HOW_IT_WORKS_URL, MOON_MAP_URL, REPO_URL } from '@/lib/site';
+import { ACCURACY_DOC_URL, HOW_IT_WORKS_URL, REPO_URL } from '@/lib/site';
 
 interface Props {
   /** Level of the section headings: h2 on the page, h3 inside the panel. */
@@ -41,7 +41,7 @@ const WORKFLOW = ` Cloudflare and NTP Pool time servers
 +-----------------+ +------------------+
          |                   |
          v                   v
- hands and digits,  the strip at the
+ the digits,        the strip at the
  every frame        bottom, each second`;
 
 /** What the clock does, how accurate it is and how that was measured. Shown in the panel and at /about. */
@@ -111,7 +111,7 @@ export default function About({ heading: H }: Props) {
       </ol>
       <pre
         role="img"
-        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the hands and digits. Half the width gives the accuracy, shown at the bottom."
+        aria-label="Diagram: our server is checked against public time servers. Your browser exchanges requests with it once a minute and finds the range the true time must be in. The middle gives the corrected time, shown by the digits. Half the width gives the accuracy, shown at the bottom."
       >
         {WORKFLOW}
       </pre>
@@ -119,24 +119,6 @@ export default function About({ heading: H }: Props) {
         <a href={HOW_IT_WORKS_URL} target="_blank" rel="noopener">
           Read more on how it works in the code
         </a>
-      </p>
-
-      <H>The Moon is real too</H>
-      <p>
-        Its surface comes from{" "}
-        <a href={MOON_MAP_URL} target="_blank" rel="noopener">
-          NASA photos
-        </a>
-        , over 100,000 of them, taken by the Lunar Reconnaissance Orbiter and
-        joined into one map. The clock adds the light and shadow live, from
-        where the Sun is now.
-      </p>
-      <p>
-        <strong>The phase is right to within an hour.</strong> We checked 643
-        new, quarter and full moons from 2024 to 2036 against the US Naval
-        Observatory, and the furthest was 51 minutes off. The share that is lit
-        was within half a percentage point of NASA’s figures. It is drawn the
-        way it looks from the northern hemisphere.
       </p>
 
       <p>

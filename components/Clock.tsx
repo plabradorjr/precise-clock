@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import About from './About';
-import AnalogFace from './AnalogFace';
 import DigitalFace from './DigitalFace';
 import Menu from './Menu';
 import Panel from './Panel';
@@ -10,7 +9,6 @@ import Settings from './Settings';
 import ZonePicker from './ZonePicker';
 import { createExchange, measureTimerResolution } from '@/lib/browser';
 import { formatAgo, formatBound, formatClock, formatDuration, formatSigned, prefers12Hour } from '@/lib/format';
-import { FrameStats, SECOND_HAND_DEG_PER_MS, handErrorMs, type FrameSnapshot } from '@/lib/frame-stats';
 import {
   DEFAULT_DECIMALS,
   DEFAULT_PREFS,
@@ -177,24 +175,6 @@ function serverClockText(s: Snapshot): string {
   return `Agrees with ${who}, to ${within}`;
 }
 
-/** Clock error plus frame hold, or null while the clock error itself is unknown. */
-function handError(f: FrameSnapshot, s: Snapshot): number | null {
-  return s.bound === null ? null : handErrorMs(s.bound, f);
-}
-
-function displayRows(f: FrameSnapshot | null, s: Snapshot, frameMs: number): Array<[string, string]> {
-  if (!f) return [['Frame rate', 'measuring…']];
-  const err = handError(f, s);
-  return [
-    ['Hand accuracy', err === null ? 'unknown until synced' : `within ${err.toFixed(1)} ms (${(err * SECOND_HAND_DEG_PER_MS).toFixed(2)}°)`],
-    ['Frame rate', `${f.fps.toFixed(1)} fps · screen ≈ ${Math.round(1000 / f.frameMs)} Hz`],
-    ['Frame time', `${f.frameMs.toFixed(2)} ms typical · ${f.longestMs.toFixed(1)} ms longest`],
-    ['Missed frames', `${f.missed} of ${f.refreshes}`],
-    ['Second hand', `moves ${(f.frameMs * SECOND_HAND_DEG_PER_MS).toFixed(3)}° per frame`],
-    ['Latency', `+${frameMs.toFixed(1)} ms compensated (1 frame, assumed)`],
-  ];
-}
-
 function syncRows(s: Snapshot): Array<[string, string]> {
   const rows: Array<[string, string]> = [];
   if (!s.synced) rows.push(['Status', s.failures > 0 ? 'Time server unreachable · showing device time' : 'Syncing…']);
@@ -304,16 +284,11 @@ export default function Clock() {
   const refreshRef = useRef<() => void>(() => {});
 
   const mainRef = useRef<HTMLElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const hourRef = useRef<SVGGElement>(null);
-  const minuteRef = useRef<SVGGElement>(null);
-  const secondRef = useRef<SVGGElement>(null);
   const lcdRef = useRef<SVGSVGElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
   const statsRef = useRef<HTMLButtonElement>(null);
-  const displayRowsRef = useRef<HTMLDivElement>(null);
   const syncRowsRef = useRef<HTMLDivElement>(null);
 
   const tz = prefs.tz === 'auto' ? systemTz : prefs.tz;
@@ -379,7 +354,6 @@ export default function Clock() {
     );
     engineRef.current = engine;
 
-    const frames = new FrameStats();
     let raf = 0;
     let lastTs = 0;
     let frameMs = 1000 / 60;
@@ -393,7 +367,6 @@ export default function Clock() {
     let dateShown = '';
     let dateMeasured = false;
     let offset = 0;
-    let live = false;
 
     const slow = (utc: number, perf: number) => {
       const zone = tzRef.current;
@@ -419,7 +392,6 @@ export default function Clock() {
       setText(zoneRef.current, zoneLabel(zone, utc, offset));
 
       const s = engine.snapshot(perf);
-      const f = frames.snapshot();
       if (dotRef.current) dotRef.current.className = `dot ${statusLevel(s)}${s.syncing ? ' busy' : ''}`;
       const names = statsRef.current?.querySelectorAll('.stat-name');
       const values = statsRef.current?.querySelectorAll('.stat-value');
@@ -427,10 +399,7 @@ export default function Clock() {
         setText(names?.[i] ?? null, label);
         setText(values?.[i] ?? null, value);
       });
-      if (settingsOpenRef.current) {
-        if (displayRowsRef.current) renderRows(displayRowsRef.current, displayRows(f, s, frameMs));
-        if (syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
-      }
+      if (settingsOpenRef.current && syncRowsRef.current) renderRows(syncRowsRef.current, syncRows(s));
 
       const minute = Math.floor(utc / 60_000);
       if (minute !== shiftMinute) {
@@ -446,7 +415,6 @@ export default function Clock() {
         lastMin = minute;
         const t = formatClock((((utc + offset) % DAY_MS) + DAY_MS) % DAY_MS, hour12Ref.current);
         const spoken = `${t.hms.slice(0, -3)} ${t.suffix}`.trim();
-        svgRef.current?.setAttribute('aria-label', `Analog clock showing ${spoken}`);
         lcdRef.current?.setAttribute('aria-label', `Digital clock showing ${spoken}`);
       }
     };
@@ -454,7 +422,6 @@ export default function Clock() {
     const frame = (ts: number) => {
       raf = requestAnimationFrame(frame);
       engine.tick(performance.now(), Date.now());
-      frames.push(ts);
       if (lastTs) {
         const dt = ts - lastTs;
         if (dt > 3 && dt < 70) frameMs += (dt - frameMs) * 0.05;
@@ -473,10 +440,6 @@ export default function Clock() {
       }
 
       const msOfDay = (((utc + offset) % DAY_MS) + DAY_MS) % DAY_MS;
-      hourRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 43_200_000) / 3_600_000) * 30).toFixed(3)})`);
-      minuteRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 3_600_000) / 60_000) * 6).toFixed(3)})`);
-      secondRef.current?.setAttribute('transform', `rotate(${(((msOfDay % 60_000) / 1000) * 6).toFixed(3)})`);
-
       const t = formatClock(msOfDay, hour12Ref.current);
       // "4:37:03" + ".320" -> " 43703320", one character per LCD digit; blank where turned off.
       const fraction = t.ms.slice(1, 1 + decimalsRef.current).padEnd(MAX_DECIMALS);
@@ -490,10 +453,6 @@ export default function Clock() {
         shownMode = mode;
         lcdRef.current?.setAttribute('data-mode', mode);
       }
-      if (!live) {
-        live = true;
-        svgRef.current?.classList.add('live');
-      }
     };
 
     refreshRef.current = () => {
@@ -506,7 +465,6 @@ export default function Clock() {
       refreshRef.current();
     };
     const onVisibility = () => {
-      frames.reset();
       if (document.visibilityState === 'visible') {
         const sys = systemTimeZone();
         setSystemTz((prev) => (prev === sys ? prev : sys));
@@ -627,17 +585,6 @@ export default function Clock() {
         <span ref={zoneRef}>&nbsp;</span>
       </button>
 
-      <div className="dial" onDoubleClick={toggleFullscreen}>
-        <AnalogFace
-          svgRef={svgRef}
-          hourRef={hourRef}
-          minuteRef={minuteRef}
-          secondRef={secondRef}
-          now={now}
-          moon={shown.analog}
-        />
-      </div>
-
       <section className="readout" aria-label="Digital time">
         <DigitalFace
           svgRef={lcdRef}
@@ -692,7 +639,6 @@ export default function Clock() {
         wakeSupported={wakeSupported}
         fullscreenSupported={fullscreenSupported}
         syncRowsRef={syncRowsRef}
-        displayRowsRef={displayRowsRef}
         onChange={changePrefs}
         onZone={() => setPickerOpen(true)}
         onSync={() => void engineRef.current?.syncNow()}

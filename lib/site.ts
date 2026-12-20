@@ -8,8 +8,6 @@ export const REPO_URL = 'https://github.com/plabradorjr/precise-clock';
 export const HOW_IT_WORKS_URL = `${REPO_URL}#how-the-time-is-obtained`;
 export const ACCURACY_DOC_URL = `${REPO_URL}/blob/main/docs/accuracy.md`;
 
-export const MOON_MAP_URL = 'https://science.nasa.gov/svs/cgi-moon-kit/';
-
 export const SITE_TITLE = 'Synced to Atomic Time';
 export const SITE_DESCRIPTION =
   'Exact time with milliseconds from atomic clocks, not your device’s clock. Synced every minute and checked against NTP time servers. Off by 1 to 5 ms in our tests.';

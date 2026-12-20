@@ -8,16 +8,14 @@ export type HourMode = 'auto' | '12' | '24';
 export const LCD_COLORS = ['orange', 'red', 'green', 'orange-on-black', 'red-on-black', 'green-on-black'] as const;
 export type LcdColor = (typeof LCD_COLORS)[number];
 
-/** Parts of the screen that can be shown or hidden, top to bottom. */
-export const PARTS = ['date', 'zone', 'analog', 'digital', 'sync'] as const;
+/** Parts of the screen around the clock that can be shown or hidden, top to bottom. */
+export const PARTS = ['date', 'zone', 'sync'] as const;
 export type Part = (typeof PARTS)[number];
 
-/** The first view is the digital clock alone; settings turn the rest on. */
+/** The first view is the clock alone; settings turn the rest on. */
 export const DEFAULT_SHOWN: Readonly<Record<Part, boolean>> = {
   date: false,
   zone: false,
-  analog: false,
-  digital: true,
   sync: false,
 };
 
@@ -76,11 +74,9 @@ export function nextColor(color: LcdColor): LcdColor {
   return LCD_COLORS[(LCD_COLORS.indexOf(color) + 1) % LCD_COLORS.length];
 }
 
-/** What to show. One of the two clocks always stays. */
+/** What to show around the clock. */
 export function shownParts(p: Prefs): Record<Part, boolean> {
-  const shown = { ...DEFAULT_SHOWN, ...p.shown };
-  if (!shown.analog && !shown.digital) shown.digital = true;
-  return shown;
+  return { ...DEFAULT_SHOWN, ...p.shown };
 }
 
 /** Digits to show after the seconds. */
